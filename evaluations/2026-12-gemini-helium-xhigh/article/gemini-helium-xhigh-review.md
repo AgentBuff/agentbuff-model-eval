@@ -89,11 +89,17 @@ Google 对这代模型的定位很明确：接替 Gemini 4 Hydrogen 的主力执
 
 对比很直观：海岬悬崖消失、车筐支架落回五通上方前叉肩与头管、链条顺着牙盘圆弧包住、喙部轮廓干净了不少；鸟腿的解剖学弯折角度没有大动，留作实测原貌记录。
 
+![鹈鹕骑自行车 SVG v1 与 v2 闪烁对比动画](assets/a1_pelican_v1_vs_v2.gif)
+
 ### A2. 瑞士极简模拟指针时钟（固定 `10:10:30`）
 
 媒体 Vibe Check 很爱用固定时间的模拟时钟，查模型会不会算错连续角度（很多人会漏算分针带动时针的偏移量）。
 
 ![模拟指针时钟 10:10:30 实拍截图](assets/a2_clock_101030.png)
+
+点击「切换到实时时间」后连续录制 `10:10:27 → 10:10:33` 扫秒动画（[高清 MP4](../videos/a2_analog_clock_live.mp4)，640×640 / 30fps）：
+
+![模拟指针时钟实时走针录屏](assets/a2_analog_clock_live.gif)
 
 CDP 回读状态对象的实时角度：
 
@@ -110,6 +116,10 @@ CDP 回读状态对象的实时角度：
 ![旋转六边形弹球 t=1.78s 实拍](assets/a3_hex_t1_5.png)
 
 ![旋转六边形弹球 t=30.28s 73次碰撞实拍](assets/a3_hex_t30_0.png)
+
+实录 10 秒动画（300 帧，23 次墙面碰撞；[高清 MP4](../videos/a3_spinning_hexagon.mp4)，840×760 / 30fps）：
+
+![旋转六边形弹球 10 秒录屏](assets/a3_spinning_hexagon.gif)
 
 通过 CDP 调用页面暴露的 `window.__stepFrames()` 连续推进 **1,800+ 帧（模拟 30.283 秒，超 28,800 个物理子步）**：
 
@@ -133,6 +143,10 @@ CDP 回读状态对象的实时角度：
 ![体素城堡 夜晚 0度 SE 视角](assets/b3_voxel_night_se.png)
 
 ![体素城堡 夜晚 180度 NW 视角](assets/b4_voxel_night_nw.png)
+
+12 秒四视角昼夕夜连续录屏（360 帧，无剪辑；[高清 MP4](../videos/b_voxel_castle_tour.mp4)，1280×720 / 30fps）：
+
+![体素城堡四视角昼夕夜录屏](assets/b_voxel_castle_tour.gif)
 
 四向旋转下来没有出现方块前后遮挡穿模（Z-fighting），城垛、吊桥、角塔、城门火把在 NW 背面视角也能完整闭合。但**如果不看真实截图、只信“无报错 + 2,237 体素”，很容易漏掉 4 个明显的渲染缺陷**：
 
@@ -202,6 +216,15 @@ Python 逐字校验结果：三句长度竟然正好是 **`[30, 30, 30]`**，五
 - **强项明确**：在纯原生代码架构（一次跑通 2,237 体素 Canvas2D 旋转引擎、50k 撮合 0.184s）、最小改动纪律（`+3/-1` / `+7/-4`）、以及数值推理与中文多约束控制上表现扎实；再配上 $3.80/任务级别的公开成本账单，很适合作为 Antigravity / 并行子 Agent 的主力执行档。
 - **依然需要外部“眼睛”和对抗用例**：没有视觉反馈时，它会犯 `x = 430` 海岬截断、Canvas2D 连续椭圆缺 `moveTo`、以及发光层忽略遮挡透墙这种经典盲写错误；逻辑看似完备的撮合引擎，也漏掉了「已关闭 `order_id` 复用」这种边界。**模型越强，越该把省下来的时间花在写对抗测试和真机截图巡检上。**
 - **什么情况别硬上 `xhigh`**：简单批量改写、低延迟路由、或者只需要 JSON 提取的流水线，直接切回 `minimal` 或 `low`/`high` 思考档位，能省下不少等待时间和输出 token。
+
+### 实拍动画录屏（H.264 MP4）
+
+所有动态演示均通过 `tools/record_videos.mjs` 驱动无头 Chrome 逐帧渲染后用 `ffmpeg` 合成（原网页文件未作修改），可直接下载播放或用于文章/社媒分发：
+
+- 总览合集（32s / 1280×720 / 30fps / 1.2 MB）：[gemini_helium_demo_reel.mp4](../videos/gemini_helium_demo_reel.mp4)
+- 旋转六边形弹球（10s / 840×760 / 30fps / 552 KB）：[a3_spinning_hexagon.mp4](../videos/a3_spinning_hexagon.mp4)
+- 等距体素城堡四视角昼夕夜（12s / 1280×720 / 30fps / 707 KB）：[b_voxel_castle_tour.mp4](../videos/b_voxel_castle_tour.mp4)
+- 瑞士模拟时钟扫秒（6s / 640×640 / 30fps / 56 KB）：[a2_analog_clock_live.mp4](../videos/a2_analog_clock_live.mp4)
 
 ### 一键复现这整套本地评测
 

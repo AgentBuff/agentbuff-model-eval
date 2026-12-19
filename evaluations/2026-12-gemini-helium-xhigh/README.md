@@ -7,9 +7,16 @@
 ## 快速入口
 
 - 完整实测文章：[article/gemini-helium-xhigh-review.md](article/gemini-helium-xhigh-review.md)
-- X 2 行引流文案：[article/x_hook.txt](article/x_hook.txt)
+- 实拍演示视频（MP4）：[videos/gemini_helium_demo_reel.mp4](videos/gemini_helium_demo_reel.mp4)（32s 总览合集，1.2 MB）
 - 原始运行日志与 JSON 报告：[logs/](logs/)
-- 无头 Chrome 2× 原始截图：[screenshots/](screenshots/)（文章内自包含副本位于 [article/assets/](article/assets/)）
+- 无头 Chrome 2× 原始截图：[screenshots/](screenshots/)（文章内自包含副本与动态 GIF 预览位于 [article/assets/](article/assets/)）
+
+### 动态效果预览
+
+| 旋转六边形弹球（10s） | 等距体素城堡四视角昼夕夜（12s） |
+| :---: | :---: |
+| ![旋转六边形弹球录屏](article/assets/a3_spinning_hexagon.gif) | ![体素城堡录屏](article/assets/b_voxel_castle_tour.gif) |
+| [高清 MP4](videos/a3_spinning_hexagon.mp4) | [高清 MP4](videos/b_voxel_castle_tour.mp4) |
 
 ## 目录结构
 
