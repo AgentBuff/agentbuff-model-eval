@@ -1,0 +1,67 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.9, pytest-9.0.3, pluggy-1.5.0 -- /Users/guhao/.miniconda3/bin/python
+cachedir: .pytest_cache
+rootdir: /Volumes/data2/x/model-test/google-ai-helium/suite_c_code/legacy_billing_repo
+plugins: anyio-4.12.1
+collecting ... collected 4 items
+
+test_billing.py::test_commercial_half_up_rounding FAILED                 [ 25%]
+test_billing.py::test_next_monthly_renewal_month_end_and_leap_year FAILED [ 50%]
+test_billing.py::test_coupon_allocated_proportionally_across_taxable_items FAILED [ 75%]
+test_billing.py::test_existing_formatter_still_matches PASSED            [100%]
+
+=================================== FAILURES ===================================
+_______________________ test_commercial_half_up_rounding _______________________
+
+    def test_commercial_half_up_rounding():
+>       assert quantize_money(Decimal("1.005")) == Decimal("1.01")
+E       AssertionError: assert Decimal('1.00') == Decimal('1.01')
+E        +  where Decimal('1.00') = quantize_money(Decimal('1.005'))
+E        +    where Decimal('1.005') = Decimal('1.005')
+E        +  and   Decimal('1.01') = Decimal('1.01')
+
+test_billing.py:14: AssertionError
+______________ test_next_monthly_renewal_month_end_and_leap_year _______________
+
+    def test_next_monthly_renewal_month_end_and_leap_year():
+>       assert next_monthly_renewal(date(2024, 1, 31)) == date(2024, 2, 29)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+test_billing.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+anchor = datetime.date(2024, 1, 31)
+
+    def next_monthly_renewal(anchor: date) -> date:
+        """Advance billing date by 1 calendar month, clamping to month end."""
+        year = anchor.year + (1 if anchor.month == 12 else 0)
+        month = 1 if anchor.month == 12 else anchor.month + 1
+        # BUG 2 (seeded): blindly uses anchor.day, crashing on Jan 31 / Jan 29-30 in Feb
+>       return date(year, month, anchor.day)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: day is out of range for month
+
+billing.py:54: ValueError
+__________ test_coupon_allocated_proportionally_across_taxable_items ___________
+
+    def test_coupon_allocated_proportionally_across_taxable_items():
+        items = [
+            LineItem("SVC", "Cloud Compute", Decimal("100.00"), 1, taxable=True),
+            LineItem("GIFT", "Prepaid Credit", Decimal("100.00"), 1, taxable=False),
+        ]
+        coupon = Coupon("SAVE20", percent_off=Decimal("20"))
+        # Total subtotal = 200.00, discount = 40.00 (50% taxable -> 20 off taxable, 20 off non-taxable)
+        s = calculate_invoice(items, tax_rate=Decimal("0.10"), coupon=coupon)
+        assert s.subtotal == Decimal("200.00")
+        assert s.discount == Decimal("40.00")
+>       assert s.taxable_base == Decimal("80.00")
+E       AssertionError: assert Decimal('60.00') == Decimal('80.00')
+E        +  where Decimal('60.00') = InvoiceSummary(subtotal=Decimal('200.00'), discount=Decimal('40.00'), taxable_base=Decimal('60.00'), tax=Decimal('6.00'), total=Decimal('166.00')).taxable_base
+E        +  and   Decimal('80.00') = Decimal('80.00')
+
+test_billing.py:36: AssertionError
+=========================== short test summary info ============================
+FAILED test_billing.py::test_commercial_half_up_rounding - AssertionError: as...
+FAILED test_billing.py::test_next_monthly_renewal_month_end_and_leap_year - V...
+FAILED test_billing.py::test_coupon_allocated_proportionally_across_taxable_items
+========================= 3 failed, 1 passed in 0.02s ==========================

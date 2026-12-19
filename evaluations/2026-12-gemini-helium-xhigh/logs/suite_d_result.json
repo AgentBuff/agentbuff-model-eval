@@ -1,0 +1,60 @@
+{
+  "passed": 6,
+  "total": 6,
+  "details": {
+    "D1_timezone_flight": {
+      "predicted": "2026-12-20 18:15",
+      "actual": "2026-12-20 18:15",
+      "pass": true
+    },
+    "D2_bayes_base_rate": {
+      "predicted_pct": 8.97,
+      "actual_pct": 8.97,
+      "pass": true
+    },
+    "D3_mixture_dilution": {
+      "predicted": {
+        "coffee_loss_ml": 50.0,
+        "milk_loss_ml": 50.0,
+        "ratio": "1:1"
+      },
+      "actual": {
+        "coffee_loss_ml": 50.0,
+        "milk_loss_ml": 50.0,
+        "ratio": "1:1"
+      },
+      "pass": true
+    },
+    "D4_cn_constraints_attempt1": {
+      "text": "评估新模型莫只看榜首均值，高并发压测才能摸清真实延迟与吞吐。脚本若遗漏极端输入与超时重试，线上边界故障往往悄无声息出现。先跑通最小回归测试集再放量，远比盲目追逐参数规模更稳妥可靠。",
+      "sentence_count": 3,
+      "sentence_lengths_with_period": [
+        30,
+        30,
+        30
+      ],
+      "has_keywords": true,
+      "no_de": true,
+      "no_en_or_digits": true,
+      "pass": true
+    },
+    "D5_closure_mutable_default": {
+      "predicted": [
+        1,
+        2,
+        1
+      ],
+      "actual": [
+        1,
+        2,
+        1
+      ],
+      "pass": true
+    },
+    "D6_dag_critical_path": {
+      "predicted": 14,
+      "actual": 14,
+      "pass": true
+    }
+  }
+}

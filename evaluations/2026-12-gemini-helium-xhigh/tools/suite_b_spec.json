@@ -1,0 +1,31 @@
+[
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/suite_b_voxel/voxel_castle.html",
+    "width": 1280,
+    "height": 760,
+    "scale": 2,
+    "wait": 500,
+    "steps": [
+      {
+        "label": "voxel_day_se",
+        "script": "window.__setState({ rot: 0, lighting: 'day', z: 1.0, simTicks: 90 })",
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/b1_voxel_day_se.png"
+      },
+      {
+        "label": "voxel_sunset_sw",
+        "script": "window.__setState({ rot: 1, lighting: 'sunset', z: 1.0, simTicks: 40 })",
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/b2_voxel_sunset_sw.png"
+      },
+      {
+        "label": "voxel_night_se",
+        "script": "window.__setState({ rot: 0, lighting: 'night', z: 1.05, simTicks: 60 })",
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/b3_voxel_night_se.png"
+      },
+      {
+        "label": "voxel_night_nw",
+        "script": "window.__setState({ rot: 2, lighting: 'night', z: 1.0, simTicks: 30 })",
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/b4_voxel_night_nw.png"
+      }
+    ]
+  }
+]

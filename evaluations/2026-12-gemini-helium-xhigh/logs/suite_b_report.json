@@ -1,0 +1,68 @@
+[
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/suite_b_voxel/voxel_castle.html",
+    "width": 1280,
+    "height": 760,
+    "scale": 2,
+    "errors": [],
+    "consoleLogsCount": 0,
+    "results": [
+      {
+        "label": "voxel_day_se",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/b1_voxel_day_se.png",
+          "bytes": 189354
+        },
+        "evalValue": {
+          "voxels": 2237,
+          "rotStep": 0,
+          "mode": "day",
+          "zoom": 1,
+          "smokeCount": 21
+        }
+      },
+      {
+        "label": "voxel_sunset_sw",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/b2_voxel_sunset_sw.png",
+          "bytes": 402635
+        },
+        "evalValue": {
+          "voxels": 2237,
+          "rotStep": 1,
+          "mode": "sunset",
+          "zoom": 1,
+          "smokeCount": 29
+        }
+      },
+      {
+        "label": "voxel_night_se",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/b3_voxel_night_se.png",
+          "bytes": 466702
+        },
+        "evalValue": {
+          "voxels": 2237,
+          "rotStep": 0,
+          "mode": "night",
+          "zoom": 1.05,
+          "smokeCount": 36
+        }
+      },
+      {
+        "label": "voxel_night_nw",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/b4_voxel_night_nw.png",
+          "bytes": 408835
+        },
+        "evalValue": {
+          "voxels": 2237,
+          "rotStep": 2,
+          "mode": "night",
+          "zoom": 1,
+          "smokeCount": 35
+        }
+      }
+    ]
+  }
+]

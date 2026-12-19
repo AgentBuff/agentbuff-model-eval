@@ -1,0 +1,43 @@
+diff --git a/billing.py b/billing.py
+index fd93434..d07d006 100644
+--- a/billing.py
++++ b/billing.py
+@@ -2,7 +2,7 @@ from __future__ import annotations
+ 
+ from dataclasses import dataclass
+ from datetime import date
+-from decimal import Decimal
++from decimal import Decimal, ROUND_HALF_UP
+ import calendar
+ from typing import List, Optional
+ 
+@@ -35,7 +35,7 @@ class InvoiceSummary:
+ def quantize_money(amount: Decimal) -> Decimal:
+     """Round currency to 2 decimal places using commercial half-up rounding."""
+     # BUG 1 (seeded): uses default ROUND_HALF_EVEN instead of ROUND_HALF_UP
+-    return amount.quantize(Decimal("0.01"))
++    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+ 
+ 
+ def compute_prorated_days(start: date, end: date, cycle_days: int) -> Decimal:
+@@ -51,7 +51,8 @@ def next_monthly_renewal(anchor: date) -> date:
+     year = anchor.year + (1 if anchor.month == 12 else 0)
+     month = 1 if anchor.month == 12 else anchor.month + 1
+     # BUG 2 (seeded): blindly uses anchor.day, crashing on Jan 31 / Jan 29-30 in Feb
+-    return date(year, month, anchor.day)
++    last_day = calendar.monthrange(year, month)[1]
++    return date(year, month, min(anchor.day, last_day))
+ 
+ 
+ def apply_coupon(subtotal: Decimal, coupon: Optional[Coupon]) -> Decimal:
+@@ -89,7 +90,9 @@ def calculate_invoice(
+     discount = apply_coupon(subtotal, coupon)
+ 
+     # BUG 3 (seeded): subtracts full coupon from taxable_base even if non-taxable items exist!
+-    taxable_base = max(Decimal("0"), quantize_money(taxable_sub) - discount)
++    taxable_ratio = (taxable_sub / (taxable_sub + nontaxable_sub)) if (taxable_sub + nontaxable_sub) > 0 else Decimal("0")
++    taxable_discount = quantize_money(discount * taxable_ratio)
++    taxable_base = max(Decimal("0"), quantize_money(taxable_sub) - taxable_discount)
+     tax = quantize_money(taxable_base * tax_rate)
+     total = quantize_money(subtotal - discount + tax)
+     return InvoiceSummary(

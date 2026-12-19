@@ -1,0 +1,53 @@
+[
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/suite_a_visual/pelican_bicycle.svg",
+    "width": 800,
+    "height": 600,
+    "scale": 2,
+    "wait": 400,
+    "steps": [
+      {
+        "label": "pelican_v1",
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/a1_pelican_v1.png"
+      }
+    ]
+  },
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/suite_a_visual/analog_clock.html",
+    "width": 640,
+    "height": 640,
+    "scale": 2,
+    "wait": 400,
+    "steps": [
+      {
+        "label": "clock_101030",
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/a2_clock_101030.png",
+        "script": "window.__clockState"
+      }
+    ]
+  },
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/suite_a_visual/spinning_hexagon.html",
+    "width": 840,
+    "height": 720,
+    "scale": 2,
+    "wait": 400,
+    "steps": [
+      {
+        "label": "hex_t1_5",
+        "script": "window.__stepFrames(90)",
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/a3_hex_t1_5.png"
+      },
+      {
+        "label": "hex_t4_0",
+        "script": "window.__stepFrames(150)",
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/a3_hex_t4_0.png"
+      },
+      {
+        "label": "hex_t30_invariant",
+        "script": "window.__stepFrames(1560)",
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/a3_hex_t30_0.png"
+      }
+    ]
+  }
+]

@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.9, pytest-9.0.3, pluggy-1.5.0 -- /Users/guhao/.miniconda3/bin/python
+cachedir: .pytest_cache
+rootdir: /Volumes/data2/x/model-test/google-ai-helium/suite_c_code
+plugins: anyio-4.12.1
+collecting ... collected 8 items
+
+test_order_book.py::test_price_time_priority_fifo PASSED
+test_order_book.py::test_market_and_ioc_partial_fill PASSED
+test_order_book.py::test_fok_all_or_nothing_no_side_effect PASSED
+test_order_book.py::test_self_trade_prevention_modes PASSED
+test_order_book.py::test_fok_with_stp_cancel_resting_skips_self_liquidity PASSED
+test_order_book.py::test_amend_qty_priority_rules PASSED
+test_order_book.py::test_cancel_idempotency_and_invalid_orders PASSED
+test_order_book.py::test_randomized_fuzz_and_throughput_50k 
+[FUZZ 50k] elapsed=0.184s trades=31733 total_qty=176399
+PASSED
+
+============================== 8 passed in 0.20s ===============================

@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Isometric Voxel Castle — Helium XHigh Vibe Check</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    height: 100vh;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    background: #0d1526;
+    color: #e2e8f0;
+    display: flex;
+    flex-direction: column;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+  .hud-top {
+    position: fixed;
+    top: 16px;
+    left: 18px;
+    right: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+  }
+  .badge {
+    pointer-events: auto;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
+    padding: 10px 14px;
+  }
+  .badge h1 { font-size: 14px; font-weight: 700; letter-spacing: 0.02em; color: #f8fafc; }
+  .badge p { font-size: 11px; color: #cbd5e1; margin-top: 2px; font-family: "SF Mono", Menlo, monospace; }
+  .telemetry {
+    text-align: right;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #e2e8f0;
+  }
+  .hud-bottom {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 999px;
+    padding: 7px 12px;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.35);
+  }
+  button {
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(30, 41, 59, 0.75);
+    color: #f1f5f9;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button:hover { background: rgba(51, 65, 85, 0.9); }
+  button.active { background: #c81e2b; border-color: #ef4444; color: #fff; }
+  .sep { width: 1px; height: 20px; background: rgba(255,255,255,0.18); margin: 0 2px; }
+</style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div class="hud-top">
+    <div class="badge">
+      <h1>等距体素城堡 · 纯原生 Canvas2D（零外部依赖）</h1>
+      <p>Painter's Sort · 4-Angle Rotation · Dynamic Moat & Chimney Particles</p>
+    </div>
+    <div class="badge telemetry" id="telemetry">
+      Voxels: —<br/>
+      Angle: 0° (SE)<br/>
+      Lighting: Day
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <button id="rot-l">↺ 旋转 -90°</button>
+    <button id="rot-r">↻ 旋转 +90°</button>
+    <div class="sep"></div>
+    <button id="m-day" class="active">白昼</button>
+    <button id="m-sunset">黄昏</button>
+    <button id="m-night">夜晚</button>
+    <div class="sep"></div>
+    <button id="z-out">－</button>
+    <button id="z-in">＋</button>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const N = 22; // grid 0..21
+  const voxels = new Map();
+  const smoke = [];
+  const stars = Array.from({ length: 85 }, (_, i) => ({
+    x: ((i * 7919) % 1000) / 1000,
+    y: ((i * 4211) % 600) / 1000,
+    r: (i % 3 === 0 ? 1.8 : 1.1),
+    p: i * 0.7
+  }));
+
+  function key(x, y, z) { return `${x},${y},${z}`; }
+  function setV(x, y, z, type) {
+    if (x < 0 || x >= N || y < 0 || y >= N || z < 0 || z >= 26) return;
+    voxels.set(key(x, y, z), { x, y, z, type });
+  }
+  function delV(x, y, z) { voxels.delete(key(x, y, z)); }
+  function hasV(x, y, z) { return voxels.has(key(x, y, z)); }
+
+  // Deterministic pseudo-random
+  function hash(x, y, z = 0) {
+    let n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+
+  // 1) Base island terrain & moat
+  for (let x = 0; x < N; x++) {
+    for (let y = 0; y < N; y++) {
+      // Deep dirt base layer
+      setV(x, y, 0, 'bedrock');
+      const inMoat =
+        (x >= 2 && x <= 19 && y >= 2 && y <= 19) &&
+        !(x >= 5 && x <= 16 && y >= 5 && y <= 16);
+      const isOuterGrass = !inMoat && !(x >= 5 && x <= 16 && y >= 5 && y <= 16);
+      const isBridge = y === 10 || y === 11 ? false : (x >= 10 && x <= 11 && y >= 17 && y <= 20);
+      if (isBridge) {
+        setV(x, y, 1, 'water');
+        setV(x, y, 2, 'wood_bridge');
+      } else if (inMoat) {
+        setV(x, y, 1, 'water');
+      } else if (isOuterGrass) {
+        setV(x, y, 1, 'dirt');
+        setV(x, y, 2, (x >= 10 && x <= 11 && y >= 20) ? 'path' : (hash(x, y) > 0.72 ? 'grass_alt' : 'grass'));
+      } else {
+        setV(x, y, 1, 'dirt');
+        // Inner courtyard island
+        const isCourtyardPath = x >= 10 && x <= 11 && y >= 9 && y <= 16;
+        const isFloor = x >= 6 && x <= 15 && y >= 6 && y <= 15;
+        setV(x, y, 2, isCourtyardPath ? 'path' : (isFloor ? 'cobble' : 'grass'));
+      }
+    }
+  }
+  // Connect bridge across moat south side cleanly (y=17..19)
+  for (let x = 10; x <= 11; x++) {
+    for (let y = 17; y <= 19; y++) {
+      setV(x, y, 1, 'water');
+      setV(x, y, 2, 'wood_bridge');
+    }
+    setV(x, 20, 2, 'path');
+    setV(x, 21, 2, 'path');
+  }
+  // Drawbridge side posts & chains
+  for (let y = 17; y <= 19; y++) {
+    setV(9, y, 2, 'water');
+    setV(12, y, 2, 'water');
+  }
+  delV(9, 17, 2); delV(12, 17, 2);
+  setV(9, 17, 1, 'water'); setV(12, 17, 1, 'water');
+  setV(9, 18, 1, 'water'); setV(12, 18, 1, 'water');
+  setV(9, 19, 1, 'water'); setV(12, 19, 1, 'water');
+
+  // 2) Outer curtain walls (x=5..16, y=5..16)
+  for (let i = 5; i <= 16; i++) {
+    for (let z = 3; z <= 6; z++) {
+      setV(i, 5, z, hash(i, 5, z) > 0.78 ? 'stone_dark' : 'stone');
+      setV(i, 16, z, hash(i, 16, z) > 0.78 ? 'stone_dark' : 'stone');
+      setV(5, i, z, hash(5, i, z) > 0.78 ? 'stone_dark' : 'stone');
+      setV(16, i, z, hash(16, i, z) > 0.78 ? 'stone_dark' : 'stone');
+    }
+    // Battlements / crenellations
+    if (i % 2 === 1) {
+      setV(i, 5, 7, 'stone_trim');
+      setV(i, 16, 7, 'stone_trim');
+      setV(5, i, 7, 'stone_trim');
+      setV(16, i, 7, 'stone_trim');
+    }
+  }
+  // Gatehouse opening (south wall y=16, x=10..11)
+  for (let x = 10; x <= 11; x++) {
+    for (let z = 3; z <= 5; z++) delV(x, 16, z);
+    setV(x, 16, 6, 'stone_trim');
+    setV(x, 16, 7, 'stone_trim');
+    setV(x, 16, 8, 'stone');
+  }
+  // Gatehouse flanking pilasters & warm gate torches
+  for (let z = 3; z <= 8; z++) {
+    setV(9, 16, z, 'stone_dark');
+    setV(12, 16, z, 'stone_dark');
+  }
+  setV(9, 16, 9, 'stone_trim');
+  setV(12, 16, 9, 'stone_trim');
+  setV(9, 17, 4, 'lantern');
+  setV(12, 17, 4, 'lantern');
+
+  // 3) Four corner towers with blue-crimson slate roofs & banners
+  const corners = [
+    { cx: 5, cy: 5, h: 11, roof: 'roof_blue', flag: true },
+    { cx: 16, cy: 5, h: 12, roof: 'roof_blue', flag: true },
+    { cx: 5, cy: 16, h: 10, roof: 'roof_red', flag: false },
+    { cx: 16, cy: 16, h: 10, roof: 'roof_red', flag: true },
+  ];
+  for (const t of corners) {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let z = 2; z <= t.h; z++) {
+          const edge = Math.abs(dx) === 1 || Math.abs(dy) === 1;
+          if (!edge && z > 2 && z < t.h) continue;
+          const isWin = (z === 7 || z === 9) && ((dx === 0 && Math.abs(dy) === 1) || (dy === 0 && Math.abs(dx) === 1));
+          setV(t.cx + dx, t.cy + dy, z, isWin ? 'window' : (hash(t.cx + dx, t.cy + dy, z) > 0.7 ? 'stone_dark' : 'stone'));
+        }
+      }
+    }
+    // Trim overhang
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        setV(t.cx + dx, t.cy + dy, t.h + 1, 'stone_trim');
+      }
+    }
+    // Stepped pyramid roof
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        setV(t.cx + dx, t.cy + dy, t.h + 2, t.roof);
+      }
+    }
+    setV(t.cx, t.cy, t.h + 3, t.roof);
+    setV(t.cx, t.cy, t.h + 4, t.roof);
+    if (t.flag) {
+      setV(t.cx, t.cy, t.h + 5, 'pole');
+      setV(t.cx, t.cy, t.h + 6, 'pole');
+      setV(t.cx, t.cy, t.h + 7, 'flag');
+    }
+  }
+
+  // 4) Central Grand Keep (x=8..13, y=7..11, z=3..14)
+  for (let x = 8; x <= 13; x++) {
+    for (let y = 7; y <= 11; y++) {
+      for (let z = 3; z <= 13; z++) {
+        const outer = x === 8 || x === 13 || y === 7 || y === 11;
+        if (!outer && z < 13) continue;
+        const isKeepDoor = (x === 10 || x === 11) && y === 11 && z >= 3 && z <= 5;
+        if (isKeepDoor) {
+          setV(x, y, z, 'wood_door');
+          continue;
+        }
+        const isKeepWin = (z === 7 || z === 10) && ((x === 9 || x === 12) && (y === 11 || y === 7));
+        const isSideWin = (z === 8 || z === 11) && y === 9 && (x === 8 || x === 13);
+        if (isKeepWin || isSideWin) {
+          setV(x, y, z, 'window');
+        } else {
+          setV(x, y, z, z === 13 ? 'stone_trim' : (hash(x, y, z) > 0.72 ? 'stone_light' : 'stone'));
+        }
+      }
+    }
+  }
+  // Keep roof (crimson gabled) + battlements
+  for (let x = 8; x <= 13; x++) {
+    for (let y = 7; y <= 11; y++) {
+      if ((x === 8 || x === 13 || y === 7 || y === 11) && (x + y) % 2 === 0) {
+        setV(x, y, 14, 'stone_trim');
+      }
+    }
+  }
+  for (let x = 9; x <= 12; x++) {
+    for (let y = 8; y <= 10; y++) setV(x, y, 14, 'roof_red');
+    setV(x, 9, 15, 'roof_red');
+  }
+  // Tall Royal Spire on Keep
+  for (let x = 10; x <= 11; x++) {
+    for (let y = 8; y <= 9; y++) {
+      for (let z = 15; z <= 18; z++) {
+        setV(x, y, z, z === 17 ? 'window' : 'stone_light');
+      }
+      setV(x, y, 19, 'roof_blue');
+    }
+  }
+  setV(10, 8, 20, 'roof_blue');
+  setV(11, 8, 20, 'roof_blue');
+  setV(10, 8, 21, 'pole');
+  setV(10, 8, 22, 'pole');
+  setV(10, 8, 23, 'flag_gold');
+
+  // Chimney on keep
+  setV(12, 7, 14, 'stone_dark');
+  setV(12, 7, 15, 'stone_dark');
+  setV(12, 7, 16, 'stone_trim');
+
+  // Courtyard well & market cart detail
+  setV(8, 13, 3, 'stone_dark');
+  setV(8, 14, 3, 'wood_bridge');
+  setV(13, 13, 3, 'wood_bridge');
+  setV(13, 13, 4, 'lantern');
+
+  // 5) Pine & oak trees on outer grassy banks
+  function addTree(tx, ty, height = 3) {
+    for (let z = 3; z < 3 + height; z++) setV(tx, ty, z, 'trunk');
+    const top = 2 + height;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        setV(tx + dx, ty + dy, top, 'leaves');
+        if (Math.abs(dx) + Math.abs(dy) <= 1) setV(tx + dx, ty + dy, top + 1, 'leaves_light');
+      }
+    }
+    setV(tx, ty, top + 2, 'leaves_light');
+  }
+  addTree(1, 1, 2);
+  addTree(1, 12, 3);
+  addTree(1, 19, 2);
+  addTree(20, 2, 3);
+  addTree(20, 14, 2);
+  addTree(19, 20, 2);
+  addTree(7, 20, 2);
+  addTree(15, 20, 2);
+
+  // Voxel color palettes (top, left, right)
+  const PALETTE = {
+    bedrock:     ['#4a5568', '#364152', '#262f3e'],
+    dirt:        ['#8d6e4c', '#6e5236', '#563f28'],
+    grass:       ['#65a34e', '#4b7e39', '#3c682d'],
+    grass_alt:   ['#589643', '#447533', '#355f27'],
+    cobble:      ['#b5b2a8', '#96938a', '#7c7971'],
+    path:        ['#d2bf9b', '#b19e7a', '#968362'],
+    water:       ['#3f98c7', '#2b77a1', '#225e82'],
+    wood_bridge: ['#9c6b3f', '#7a512c', '#613f20'],
+    wood_door:   ['#6b4226', '#52301a', '#3d2211'],
+    stone:       ['#cfd4d9', '#aeb5bc', '#8d969f'],
+    stone_light: ['#e2e6ea', '#c2c9d0', '#a1aab3'],
+    stone_dark:  ['#9aa3ad', '#7b848e', '#5f6770'],
+    stone_trim:  ['#e8e2d5', '#c8c0b1', '#a59d8f'],
+    roof_blue:   ['#3e638c', '#2c4c70', '#203854'],
+    roof_red:    ['#b8403c', '#922e2b', '#732220'],
+    trunk:       ['#7b5333', '#5f3d23', '#4a2e19'],
+    leaves:      ['#3d7d44', '#2e6134', '#234c28'],
+    leaves_light:['#539c52', '#3d7a3c', '#2e612d'],
+    window:      ['#2d3b4e', '#1e293b', '#172030'],
+    lantern:     ['#ffd166', '#f59e0b', '#d97706'],
+    pole:        ['#8d6e4c', '#6e5236', '#563f28'],
+    flag:        ['#c81e2b', '#a31722', '#82111a'],
+    flag_gold:   ['#f59e0b', '#d97706', '#b45309'],
+  };
+
+  let rotStep = 0; // 0: SE, 1: SW, 2: NW, 3: NE
+  let mode = 'day'; // day | sunset | night
+  let zoom = 1.0;
+  let t = 0;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function rotateCoord(x, y, step) {
+    const m = N - 1;
+    if (step === 0) return [x, y];
+    if (step === 1) return [y, m - x];
+    if (step === 2) return [m - x, m - y];
+    return [m - y, x];
+  }
+
+  function hexMul(hex, fR, fG, fB, addR = 0, addG = 0, addB = 0) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = Math.max(0, Math.min(255, Math.round(((n >> 16) & 255) * fR + addR)));
+    const g = Math.max(0, Math.min(255, Math.round(((n >> 8) & 255) * fG + addG)));
+    const b = Math.max(0, Math.min(255, Math.round((n & 255) * fB + addB)));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function shadeColor(base, type, faceIdx) {
+    if ((type === 'window' || type === 'lantern')) {
+      if (mode === 'night') return type === 'lantern' ? '#ffeb99' : '#fbbf24';
+      if (mode === 'sunset') return type === 'lantern' ? '#ffe082' : '#f59e0b';
+      return type === 'lantern' ? base : (faceIdx === 0 ? '#334155' : '#253244');
+    }
+    if (mode === 'sunset') return hexMul(base, 1.06, 0.84, 0.72, 16, 4, 0);
+    if (mode === 'night') return hexMul(base, 0.42, 0.48, 0.68, 0, 2, 14);
+    return base;
+  }
+
+  function drawSky(w, h) {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    if (mode === 'day') {
+      grad.addColorStop(0, '#7ab8df');
+      grad.addColorStop(0.55, '#c4e3f3');
+      grad.addColorStop(1, '#e9f2f7');
+    } else if (mode === 'sunset') {
+      grad.addColorStop(0, '#2e2b5f');
+      grad.addColorStop(0.45, '#8f4763');
+      grad.addColorStop(0.8, '#e88b5a');
+      grad.addColorStop(1, '#f8ca82');
+    } else {
+      grad.addColorStop(0, '#070b18');
+      grad.addColorStop(0.55, '#111a33');
+      grad.addColorStop(1, '#1d2b4f');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    if (mode === 'night') {
+      // Twinkling stars
+      for (const s of stars) {
+        const tw = 0.55 + 0.45 * Math.sin(t * 2.2 + s.p);
+        ctx.fillStyle = `rgba(241,245,249,${tw.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Crescent moon glow
+      const mx = w * 0.82, my = h * 0.19;
+      ctx.fillStyle = 'rgba(254,243,199,0.14)';
+      ctx.beginPath(); ctx.arc(mx, my, 64, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath(); ctx.arc(mx, my, 32, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0d152c';
+      ctx.beginPath(); ctx.arc(mx + 12, my - 8, 28, 0, Math.PI * 2); ctx.fill();
+    } else if (mode === 'sunset') {
+      const sx = w * 0.78, sy = h * 0.42;
+      ctx.fillStyle = 'rgba(255,214,130,0.22)';
+      ctx.beginPath(); ctx.arc(sx, sy, 88, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd580';
+      ctx.beginPath(); ctx.arc(sx, sy, 44, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Soft drifting clouds
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((w * (0.15 + i * 0.27) + t * (7 + i * 2)) % (w + 220)) - 110;
+        const cy = h * (0.13 + (i % 2) * 0.08);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 56, 18, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 28, cy - 12, 34, 18, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx - 26, cy - 6, 28, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function updateSmoke() {
+    if (Math.random() < 0.18) {
+      smoke.push({ x: 12, y: 7, z: 16.9, age: 0, life: 3.4, drift: (Math.random() - 0.5) * 0.35 });
+    }
+    for (let i = smoke.length - 1; i >= 0; i--) {
+      const s = smoke[i];
+      s.age += 1 / 60;
+      s.z += 0.04;
+      s.x += 0.015 + s.drift * 0.01;
+      if (s.age >= s.life) smoke.splice(i, 1);
+    }
+  }
+
+  function draw() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    drawSky(w, h);
+
+    const tileW = 24 * zoom;
+    const tileH = 12 * zoom;
+    const cubeH = 13.5 * zoom;
+    const originX = w * 0.5;
+    const originY = h * 0.31 + 26 * zoom;
+
+    const list = [];
+    for (const v of voxels.values()) {
+      const [rx, ry] = rotateCoord(v.x, v.y, rotStep);
+      list.push({ ...v, rx, ry, depth: rx + ry + v.z * 0.001 });
+    }
+    // Painter's algorithm: back to front
+    list.sort((a, b) => (a.rx + a.ry) - (b.rx + b.ry) || a.z - b.z);
+
+    // Pre-draw subtle island drop shadow
+    ctx.save();
+    const spts = [
+      [0, 0], [N, 0], [N, N], [0, N]
+    ].map(([gx, gy]) => [
+      originX + (gx - gy) * (tileW / 2),
+      originY + (gx + gy) * (tileH / 2) + cubeH * 1.4
+    ]);
+    ctx.beginPath();
+    ctx.moveTo(spts[0][0], spts[0][1]);
+    spts.slice(1).forEach(([px, py]) => ctx.lineTo(px, py));
+    ctx.closePath();
+    ctx.fillStyle = mode === 'night' ? 'rgba(0,0,0,0.45)' : 'rgba(15,23,42,0.16)';
+    ctx.fill();
+    ctx.restore();
+
+    const glows = [];
+    for (const v of list) {
+      const sx = originX + (v.rx - v.ry) * (tileW / 2);
+      const waterWave = v.type === 'water' ? Math.sin(t * 2.6 + v.x * 0.7 + v.y * 0.5) * 1.6 * zoom : 0;
+      const sy = originY + (v.rx + v.ry) * (tileH / 2) - v.z * cubeH + waterWave;
+
+      if (v.type === 'pole') {
+        ctx.strokeStyle = mode === 'night' ? '#4b3b2c' : '#6b4c32';
+        ctx.lineWidth = Math.max(2, 2.6 * zoom);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy + cubeH * 0.6);
+        ctx.lineTo(sx, sy - cubeH * 0.7);
+        ctx.stroke();
+        continue;
+      }
+      if (v.type === 'flag' || v.type === 'flag_gold') {
+        const wave = Math.sin(t * 4.5 + v.x + v.y) * 2.8 * zoom;
+        ctx.fillStyle = shadeColor(PALETTE[v.type][0], v.type, 0);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - cubeH * 0.4);
+        ctx.lineTo(sx + tileW * 0.72, sy - cubeH * 0.1 + wave);
+        ctx.lineTo(sx, sy + cubeH * 0.35);
+        ctx.closePath();
+        ctx.fill();
+        continue;
+      }
+
+      const pal = PALETTE[v.type] || PALETTE.stone;
+      const hw = tileW / 2;
+      const hh = tileH / 2;
+      const ch = v.type === 'water' ? cubeH * 0.65 : cubeH;
+
+      // Top face
+      ctx.fillStyle = shadeColor(pal[0], v.type, 0);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - hh);
+      ctx.lineTo(sx + hw, sy);
+      ctx.lineTo(sx, sy + hh);
+      ctx.lineTo(sx - hw, sy);
+      ctx.closePath();
+      ctx.fill();
+
+      // Water specular shimmer
+      if (v.type === 'water' && Math.sin(t * 3 + v.x * 1.9 + v.y * 2.3) > 0.78) {
+        ctx.fillStyle = 'rgba(224,242,254,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, hw * 0.38, hh * 0.25, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Left face
+      ctx.fillStyle = shadeColor(pal[1], v.type, 1);
+      ctx.beginPath();
+      ctx.moveTo(sx - hw, sy);
+      ctx.lineTo(sx, sy + hh);
+      ctx.lineTo(sx, sy + hh + ch);
+      ctx.lineTo(sx - hw, sy + ch);
+      ctx.closePath();
+      ctx.fill();
+
+      // Right face
+      ctx.fillStyle = shadeColor(pal[2], v.type, 2);
+      ctx.beginPath();
+      ctx.moveTo(sx + hw, sy);
+      ctx.lineTo(sx, sy + hh);
+      ctx.lineTo(sx, sy + hh + ch);
+      ctx.lineTo(sx + hw, sy + ch);
+      ctx.closePath();
+      ctx.fill();
+
+      if ((mode === 'night' || mode === 'sunset') && (v.type === 'window' || v.type === 'lantern')) {
+        glows.push({ x: sx, y: sy + hh * 0.5, r: (v.type === 'lantern' ? 42 : 28) * zoom, strong: v.type === 'lantern' });
+      }
+    }
+
+    // Additive warm glow pass for lanterns & windows in dusk/night
+    if (glows.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const g of glows) {
+        const rg = ctx.createRadialGradient(g.x, g.y, 1, g.x, g.y, g.r);
+        rg.addColorStop(0, g.strong ? 'rgba(255,204,102,0.55)' : 'rgba(251,191,36,0.28)');
+        rg.addColorStop(1, 'rgba(251,191,36,0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Chimney smoke particles
+    for (const s of smoke) {
+      const [rx, ry] = rotateCoord(s.x, s.y, rotStep);
+      const px = originX + (rx - ry) * (tileW / 2);
+      const py = originY + (rx + ry) * (tileH / 2) - s.z * cubeH;
+      const p = s.age / s.life;
+      const rad = (5 + p * 12) * zoom;
+      const alpha = (1 - p) * (mode === 'night' ? 0.25 : 0.45);
+      ctx.fillStyle = `rgba(226,232,240,${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const dirs = ['0° (SE)', '90° (SW)', '180° (NW)', '270° (NE)'];
+    const labels = { day: 'Day', sunset: 'Sunset', night: 'Night' };
+    document.getElementById('telemetry').innerHTML =
+      `Voxels: ${voxels.size}<br/>Angle: ${dirs[rotStep]}<br/>Lighting: ${labels[mode]}`;
+  }
+
+  function loop() {
+    t += 1 / 60;
+    updateSmoke();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function setMode(m) {
+    mode = m;
+    ['day', 'sunset', 'night'].forEach((k) => {
+      document.getElementById(`m-${k}`).classList.toggle('active', k === m);
+    });
+    draw();
+  }
+
+  document.getElementById('rot-l').addEventListener('click', () => { rotStep = (rotStep + 3) % 4; draw(); });
+  document.getElementById('rot-r').addEventListener('click', () => { rotStep = (rotStep + 1) % 4; draw(); });
+  document.getElementById('m-day').addEventListener('click', () => setMode('day'));
+  document.getElementById('m-sunset').addEventListener('click', () => setMode('sunset'));
+  document.getElementById('m-night').addEventListener('click', () => setMode('night'));
+  document.getElementById('z-in').addEventListener('click', () => { zoom = Math.min(1.6, zoom + 0.15); draw(); });
+  document.getElementById('z-out').addEventListener('click', () => { zoom = Math.max(0.65, zoom - 0.15); draw(); });
+
+  // Drag to rotate step
+  let dragX = null;
+  canvas.addEventListener('pointerdown', (e) => { dragX = e.clientX; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (dragX === null) return;
+    const dx = e.clientX - dragX;
+    if (dx > 60) rotStep = (rotStep + 1) % 4;
+    else if (dx < -60) rotStep = (rotStep + 3) % 4;
+    dragX = null;
+  });
+
+  // Automated test hooks
+  window.__setState = ({ rot, lighting, z, simTicks = 40 }) => {
+    if (typeof rot === 'number') rotStep = ((rot % 4) + 4) % 4;
+    if (lighting) setMode(lighting);
+    if (typeof z === 'number') zoom = z;
+    for (let i = 0; i < simTicks; i++) { t += 1 / 60; updateSmoke(); }
+    draw();
+    return { voxels: voxels.size, rotStep, mode, zoom, smokeCount: smoke.length };
+  };
+
+  draw();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

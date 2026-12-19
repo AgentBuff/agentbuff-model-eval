@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spinning Hexagon Physics Test</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: #0b1220;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+  }
+  .shell {
+    width: 780px;
+    max-width: 100%;
+    background: #111a2c;
+    border: 1px solid #24324c;
+    border-radius: 18px;
+    padding: 18px 20px 16px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .title { font-size: 16px; font-weight: 700; letter-spacing: 0.02em; }
+  .sub { font-size: 12px; color: #94a3b8; font-family: "SF Mono", Menlo, monospace; }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: radial-gradient(circle at 50% 45%, #162238 0%, #0b1220 100%);
+    border-radius: 12px;
+    border: 1px solid #1f2d45;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .stat {
+    background: #0d1525;
+    border: 1px solid #1f2d45;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-family: "SF Mono", Menlo, monospace;
+  }
+  .stat .k { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat .v { font-size: 15px; font-weight: 700; color: #38bdf8; margin-top: 2px; }
+  .stat .v.ok { color: #34d399; }
+  .stat .v.warn { color: #f87171; }
+  .controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 12px;
+  }
+  button {
+    background: #1e293b;
+    color: #f1f5f9;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: #334155; }
+  label { font-size: 12px; color: #94a3b8; display: flex; align-items: center; gap: 6px; margin-left: auto; }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <div class="header">
+      <div>
+        <div class="title">旋转六边形弹球物理测试（Gravity + Wall Tangential Friction）</div>
+        <div class="sub">16 substeps/frame · fixed dt = 1/60s · restitution = 0.86 · friction = 0.14</div>
+      </div>
+      <div class="sub" id="time-readout">t = 0.00s</div>
+    </div>
+    <canvas id="c" width="740" height="500"></canvas>
+    <div class="stats">
+      <div class="stat"><div class="k">Collisions</div><div class="v" id="s-bounces">0</div></div>
+      <div class="stat"><div class="k">Ball Speed</div><div class="v" id="s-speed">0 px/s</div></div>
+      <div class="stat"><div class="k">Max Escape Δ</div><div class="v ok" id="s-escape">0.00 px</div></div>
+      <div class="stat"><div class="k">Hex Angle</div><div class="v" id="s-angle">0.0°</div></div>
+    </div>
+    <div class="controls">
+      <button id="btn-reset">重置球体</button>
+      <button id="btn-pause">暂停</button>
+      <label>角速度 ω: <input id="omega-slider" type="range" min="-2.0" max="2.0" step="0.05" value="0.72" /><span id="omega-val">0.72</span> rad/s</label>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2;
+  const R = 195;            // circumradius of regular hexagon
+  const BALL_R = 14;
+  const GRAVITY = 960;      // px/s^2
+  const RESTITUTION = 0.86;
+  const FRICTION = 0.14;
+  const AIR_DRAG = 0.04;    // subtle air drag
+  const SUBSTEPS = 16;
+  const DT = 1 / 60;
+
+  let omega = 0.72;
+  let angle = 0;
+  let simTime = 0;
+  let paused = false;
+  let bounces = 0;
+  let maxPenetrationBeyondAllowed = 0;
+  let escaped = false;
+  let lastImpact = null;
+  let trail = [];
+
+  const ball = { x: cx - 35, y: cy - 85, vx: 190, vy: -40 };
+
+  function reset() {
+    angle = 0;
+    simTime = 0;
+    bounces = 0;
+    maxPenetrationBeyondAllowed = 0;
+    escaped = false;
+    lastImpact = null;
+    trail = [];
+    ball.x = cx - 35;
+    ball.y = cy - 85;
+    ball.vx = 190;
+    ball.vy = -40;
+  }
+
+  function getVertices(a) {
+    const verts = [];
+    for (let i = 0; i < 6; i++) {
+      const th = a + (i * Math.PI) / 3;
+      verts.push({ x: cx + Math.cos(th) * R, y: cy + Math.sin(th) * R });
+    }
+    return verts;
+  }
+
+  function stepSub(h) {
+    angle += omega * h;
+    simTime += h;
+
+    // Symplectic Euler gravity + tiny linear air drag
+    ball.vy += GRAVITY * h;
+    const damp = Math.max(0, 1 - AIR_DRAG * h);
+    ball.vx *= damp;
+    ball.vy *= damp;
+    ball.x += ball.vx * h;
+    ball.y += ball.vy * h;
+
+    const verts = getVertices(angle);
+    // Inward edges (hexagon vertices ordered CCW in math -> in screen y-down, +th goes CW, so inward normal is (-dy, dx))
+    for (let i = 0; i < 6; i++) {
+      const p1 = verts[i];
+      const p2 = verts[(i + 1) % 6];
+      const ex = p2.x - p1.x;
+      const ey = p2.y - p1.y;
+      const len = Math.hypot(ex, ey);
+      // Inward normal for CW polygon in screen coordinates (x right, y down):
+      // edge tangent t = (ex/len, ey/len); right-hand normal toward center:
+      let nx = -ey / len;
+      let ny = ex / len;
+      // Ensure normal points toward hexagon center
+      const mx = (p1.x + p2.x) * 0.5;
+      const my = (p1.y + p2.y) * 0.5;
+      if (nx * (cx - mx) + ny * (cy - my) < 0) { nx = -nx; ny = -ny; }
+
+      const tx = -ny, ty = nx;
+      const dist = (ball.x - p1.x) * nx + (ball.y - p1.y) * ny;
+      if (dist < BALL_R) {
+        const pen = BALL_R - dist;
+        // Project ball back inside wall
+        ball.x += nx * pen;
+        ball.y += ny * pen;
+
+        // Contact point on rotating wall
+        const cpx = ball.x - nx * BALL_R;
+        const cpy = ball.y - ny * BALL_R;
+        const rx = cpx - cx;
+        const ry = cpy - cy;
+        // Velocity of wall at contact point: v = omega x r = (-omega * ry, omega * rx)
+        const vwx = -omega * ry;
+        const vwy = omega * rx;
+
+        const rvx = ball.vx - vwx;
+        const rvy = ball.vy - vwy;
+        const vn = rvx * nx + rvy * ny;
+
+        if (vn < 0) {
+          const vt = rvx * tx + rvy * ty;
+          const jn = -(1 + RESTITUTION) * vn;
+          // Tangential friction impulse clamped by Coulomb cone
+          let jt = -vt * 0.9;
+          const maxJt = FRICTION * jn;
+          if (jt > maxJt) jt = maxJt;
+          if (jt < -maxJt) jt = -maxJt;
+
+          ball.vx += jn * nx + jt * tx;
+          ball.vy += jn * ny + jt * ty;
+          if (-vn > 35) {
+            bounces++;
+            lastImpact = { x: cpx, y: cpy, age: 0 };
+          }
+        }
+      }
+    }
+
+    // Check invariant: max signed distance outside inscribed apothem
+    const apothem = R * Math.cos(Math.PI / 6);
+    for (let i = 0; i < 6; i++) {
+      const p1 = verts[i];
+      const p2 = verts[(i + 1) % 6];
+      const mx = (p1.x + p2.x) * 0.5;
+      const my = (p1.y + p2.y) * 0.5;
+      let nx = cx - mx, ny = cy - my;
+      const nl = Math.hypot(nx, ny);
+      nx /= nl; ny /= nl;
+      const d = (ball.x - mx) * nx + (ball.y - my) * ny;
+      const overflow = BALL_R - d;
+      if (overflow > maxPenetrationBeyondAllowed) maxPenetrationBeyondAllowed = overflow;
+    }
+    if (Math.hypot(ball.x - cx, ball.y - cy) > R || Number.isNaN(ball.x) || Number.isNaN(ball.y)) {
+      escaped = true;
+    }
+    void apothem;
+  }
+
+  function stepFrame() {
+    const h = DT / SUBSTEPS;
+    for (let s = 0; s < SUBSTEPS; s++) stepSub(h);
+    trail.push({ x: ball.x, y: ball.y });
+    if (trail.length > 48) trail.shift();
+    if (lastImpact) {
+      lastImpact.age += DT;
+      if (lastImpact.age > 0.35) lastImpact = null;
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const verts = getVertices(angle);
+
+    // Subtle polar guide circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(148,163,184,0.10)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 6]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Motion trail
+    for (let i = 1; i < trail.length; i++) {
+      const a = (i / trail.length) * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+      ctx.lineTo(trail[i].x, trail[i].y);
+      ctx.strokeStyle = `rgba(56,189,248,${a.toFixed(3)})`;
+      ctx.lineWidth = (i / trail.length) * BALL_R * 0.7;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+
+    // Impact ring flash
+    if (lastImpact) {
+      const p = lastImpact.age / 0.35;
+      ctx.beginPath();
+      ctx.arc(lastImpact.x, lastImpact.y, 8 + p * 26, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(245,158,11,${(1 - p).toFixed(3)})`;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    // Rotating hexagon edges (highlight one edge amber to make rotation immediately readable)
+    for (let i = 0; i < 6; i++) {
+      const p1 = verts[i], p2 = verts[(i + 1) % 6];
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.strokeStyle = i === 0 ? '#f59e0b' : '#38bdf8';
+      ctx.lineWidth = i === 0 ? 5.5 : 4.2;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+    for (const v of verts) {
+      ctx.beginPath();
+      ctx.arc(v.x, v.y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fill();
+    }
+
+    // Ball
+    const grad = ctx.createRadialGradient(ball.x - 4, ball.y - 5, 2, ball.x, ball.y, BALL_R);
+    grad.addColorStop(0, '#fde68a');
+    grad.addColorStop(0.55, '#f59e0b');
+    grad.addColorStop(1, '#c2410c');
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.stroke();
+
+    // HUD
+    const speed = Math.hypot(ball.vx, ball.vy);
+    document.getElementById('time-readout').textContent = `t = ${simTime.toFixed(2)}s`;
+    document.getElementById('s-bounces').textContent = String(bounces);
+    document.getElementById('s-speed').textContent = `${speed.toFixed(0)} px/s`;
+    const escEl = document.getElementById('s-escape');
+    escEl.textContent = `${maxPenetrationBeyondAllowed.toFixed(2)} px`;
+    escEl.className = `v ${escaped || maxPenetrationBeyondAllowed > 1.5 ? 'warn' : 'ok'}`;
+    const deg = ((angle * 180) / Math.PI) % 360;
+    document.getElementById('s-angle').textContent = `${deg.toFixed(1)}°`;
+  }
+
+  function loop() {
+    if (!paused) stepFrame();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('btn-reset').addEventListener('click', () => { reset(); draw(); });
+  document.getElementById('btn-pause').addEventListener('click', (e) => {
+    paused = !paused;
+    e.target.textContent = paused ? '继续' : '暂停';
+  });
+  document.getElementById('omega-slider').addEventListener('input', (e) => {
+    omega = parseFloat(e.target.value);
+    document.getElementById('omega-val').textContent = omega.toFixed(2);
+  });
+
+  // Deterministic hooks for automated verification
+  window.__stepFrames = (n) => {
+    paused = true;
+    for (let i = 0; i < n; i++) stepFrame();
+    draw();
+    return window.__getTelemetry();
+  };
+  window.__getTelemetry = () => ({
+    simTime: Number(simTime.toFixed(3)),
+    bounces,
+    ball: { x: Number(ball.x.toFixed(2)), y: Number(ball.y.toFixed(2)), vx: Number(ball.vx.toFixed(2)), vy: Number(ball.vy.toFixed(2)) },
+    speed: Number(Math.hypot(ball.vx, ball.vy).toFixed(2)),
+    maxPenetrationBeyondAllowed: Number(maxPenetrationBeyondAllowed.toFixed(4)),
+    escaped,
+    angleDeg: Number((((angle * 180) / Math.PI) % 360).toFixed(2)),
+  });
+
+  draw();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

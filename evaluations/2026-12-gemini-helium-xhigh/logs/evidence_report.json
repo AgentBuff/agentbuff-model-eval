@@ -1,0 +1,92 @@
+[
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/suite_a_visual/pelican_bicycle_v2.svg",
+    "width": 800,
+    "height": 600,
+    "scale": 2,
+    "errors": [],
+    "consoleLogsCount": 0,
+    "results": [
+      {
+        "label": "pelican_v2",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/a1_pelican_v2.png",
+          "bytes": 210594
+        },
+        "evalValue": null
+      }
+    ]
+  },
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/tools/evidence_pages/c1_evidence.html",
+    "width": 1060,
+    "height": 900,
+    "scale": 2,
+    "errors": [],
+    "consoleLogsCount": 0,
+    "results": [
+      {
+        "label": "c1_evidence",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/c1_terminal_evidence.png",
+          "bytes": 685378
+        },
+        "evalValue": null
+      }
+    ]
+  },
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/tools/evidence_pages/c2_evidence.html",
+    "width": 1060,
+    "height": 900,
+    "scale": 2,
+    "errors": [],
+    "consoleLogsCount": 0,
+    "results": [
+      {
+        "label": "c2_evidence",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/c2_terminal_evidence.png",
+          "bytes": 1034550
+        },
+        "evalValue": null
+      }
+    ]
+  },
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/tools/evidence_pages/de_evidence.html",
+    "width": 1060,
+    "height": 900,
+    "scale": 2,
+    "errors": [],
+    "consoleLogsCount": 0,
+    "results": [
+      {
+        "label": "de_evidence",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/de_terminal_evidence.png",
+          "bytes": 335238
+        },
+        "evalValue": null
+      }
+    ]
+  },
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/tools/evidence_pages/bench_chart.html",
+    "width": 1160,
+    "height": 740,
+    "scale": 2,
+    "errors": [],
+    "consoleLogsCount": 0,
+    "results": [
+      {
+        "label": "bench_chart",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/bench_aa_comparison.png",
+          "bytes": 365536
+        },
+        "evalValue": null
+      }
+    ]
+  }
+]

@@ -1,0 +1,71 @@
+[
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/suite_a_visual/pelican_bicycle_v2.svg",
+    "width": 800,
+    "height": 600,
+    "scale": 2,
+    "wait": 400,
+    "steps": [
+      {
+        "label": "pelican_v2",
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/a1_pelican_v2.png"
+      }
+    ]
+  },
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/tools/evidence_pages/c1_evidence.html",
+    "width": 1060,
+    "height": 900,
+    "scale": 2,
+    "wait": 300,
+    "steps": [
+      {
+        "label": "c1_evidence",
+        "fullPage": true,
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/c1_terminal_evidence.png"
+      }
+    ]
+  },
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/tools/evidence_pages/c2_evidence.html",
+    "width": 1060,
+    "height": 900,
+    "scale": 2,
+    "wait": 300,
+    "steps": [
+      {
+        "label": "c2_evidence",
+        "fullPage": true,
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/c2_terminal_evidence.png"
+      }
+    ]
+  },
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/tools/evidence_pages/de_evidence.html",
+    "width": 1060,
+    "height": 900,
+    "scale": 2,
+    "wait": 300,
+    "steps": [
+      {
+        "label": "de_evidence",
+        "fullPage": true,
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/de_terminal_evidence.png"
+      }
+    ]
+  },
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/tools/evidence_pages/bench_chart.html",
+    "width": 1160,
+    "height": 740,
+    "scale": 2,
+    "wait": 300,
+    "steps": [
+      {
+        "label": "bench_chart",
+        "fullPage": true,
+        "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/bench_aa_comparison.png"
+      }
+    ]
+  }
+]

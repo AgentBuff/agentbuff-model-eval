@@ -1,0 +1,118 @@
+[
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/suite_a_visual/pelican_bicycle.svg",
+    "width": 800,
+    "height": 600,
+    "scale": 2,
+    "errors": [],
+    "consoleLogsCount": 0,
+    "results": [
+      {
+        "label": "pelican_v1",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/a1_pelican_v1.png",
+          "bytes": 219725
+        },
+        "evalValue": null
+      }
+    ]
+  },
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/suite_a_visual/analog_clock.html",
+    "width": 640,
+    "height": 640,
+    "scale": 2,
+    "errors": [],
+    "consoleLogsCount": 0,
+    "results": [
+      {
+        "label": "clock_101030",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/a2_clock_101030.png",
+          "bytes": 490486
+        },
+        "evalValue": {
+          "h": 10,
+          "m": 10,
+          "s": 30,
+          "hrDeg": 305.25,
+          "minDeg": 63,
+          "secDeg": 180
+        }
+      }
+    ]
+  },
+  {
+    "url": "file:///Volumes/data2/x/model-test/google-ai-helium/suite_a_visual/spinning_hexagon.html",
+    "width": 840,
+    "height": 720,
+    "scale": 2,
+    "errors": [],
+    "consoleLogsCount": 0,
+    "results": [
+      {
+        "label": "hex_t1_5",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/a3_hex_t1_5.png",
+          "bytes": 683375
+        },
+        "evalValue": {
+          "simTime": 1.783,
+          "bounces": 2,
+          "ball": {
+            "x": 348.29,
+            "y": 282.23,
+            "vx": 250.81,
+            "vy": 119.14
+          },
+          "speed": 277.67,
+          "maxPenetrationBeyondAllowed": 0,
+          "escaped": false,
+          "angleDeg": 73.57
+        }
+      },
+      {
+        "label": "hex_t4_0",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/a3_hex_t4_0.png",
+          "bytes": 670953
+        },
+        "evalValue": {
+          "simTime": 4.283,
+          "bounces": 6,
+          "ball": {
+            "x": 230.91,
+            "y": 299.14,
+            "vx": -56.42,
+            "vy": 73.23
+          },
+          "speed": 92.44,
+          "maxPenetrationBeyondAllowed": 0,
+          "escaped": false,
+          "angleDeg": 176.7
+        }
+      },
+      {
+        "label": "hex_t30_invariant",
+        "shot": {
+          "out": "/Volumes/data2/x/model-test/google-ai-helium/screenshots/a3_hex_t30_0.png",
+          "bytes": 687014
+        },
+        "evalValue": {
+          "simTime": 30.283,
+          "bounces": 73,
+          "ball": {
+            "x": 392.45,
+            "y": 370.85,
+            "vx": -11.75,
+            "vy": -173.1
+          },
+          "speed": 173.5,
+          "maxPenetrationBeyondAllowed": 0,
+          "escaped": false,
+          "angleDeg": 169.28
+        }
+      }
+    ]
+  }
+]

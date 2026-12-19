@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.9, pytest-9.0.3, pluggy-1.5.0 -- /Users/guhao/.miniconda3/bin/python
+cachedir: .pytest_cache
+rootdir: /Volumes/data2/x/model-test/google-ai-helium/suite_c_code
+plugins: anyio-4.12.1
+collecting ... collected 2 items
+
+test_order_book_adversarial.py::test_duplicate_order_id_after_fill_should_reject FAILED [ 50%]
+test_order_book_adversarial.py::test_true_lot_conservation_invariant PASSED [100%]
+
+=================================== FAILURES ===================================
+_______________ test_duplicate_order_id_after_fill_should_reject _______________
+
+    def test_duplicate_order_id_after_fill_should_reject():
+        ob = OrderBook()
+        ob.submit(Order("s1", "A", Side.SELL, OrderType.LIMIT, qty=5, price=100))
+        r1 = ob.submit(Order("o_dup", "B", Side.BUY, OrderType.LIMIT, qty=5, price=100))
+        assert r1.accepted and r1.remaining == 0
+    
+        # Re-using a completed order_id should ideally be rejected, not silently accepted
+        r2 = ob.submit(Order("o_dup", "B", Side.BUY, OrderType.LIMIT, qty=3, price=99))
+>       assert not r2.accepted, f"Expected duplicate closed order_id to be rejected, got accepted={r2.accepted}"
+E       AssertionError: Expected duplicate closed order_id to be rejected, got accepted=True
+E       assert not True
+E        +  where True = OrderResult(order_id='o_dup', accepted=True, trades=[], remaining=3, cancelled_qty=0, stp_cancelled_ids=[], reason=None).accepted
+
+test_order_book_adversarial.py:13: AssertionError
+=========================== short test summary info ============================
+FAILED test_order_book_adversarial.py::test_duplicate_order_id_after_fill_should_reject
+========================= 1 failed, 1 passed in 0.01s ==========================

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #faf8f5;
+    color: #162032;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Display", sans-serif;
+    padding: 36px 40px;
+  }
+  .card {
+    background: #ffffff;
+    border: 1px solid #e4dfd5;
+    border-radius: 18px;
+    padding: 32px 36px 26px;
+    box-shadow: 0 18px 40px rgba(22, 32, 50, 0.06);
+  }
+  .kicker {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #c81e2b;
+    background: #fdf0f1;
+    border: 1px solid #f5cfd2;
+    border-radius: 4px;
+    padding: 3px 8px;
+    margin-bottom: 10px;
+  }
+  h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: #0f172a; }
+  .sub { font-size: 13px; color: #475569; margin-top: 6px; margin-bottom: 24px; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+  }
+  .panel {
+    background: #fcfbf9;
+    border: 1px solid #ebe6dc;
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .panel h2 { font-size: 14px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+  .panel .src { font-size: 11px; color: #64748b; margin-bottom: 14px; font-family: "SF Mono", Menlo, monospace; }
+  .bar-row { margin-bottom: 11px; }
+  .bar-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-weight: 600; }
+  .bar-meta .val { font-family: "SF Mono", Menlo, monospace; color: #0f172a; }
+  .track { height: 18px; background: #ece8df; border-radius: 6px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 6px; }
+  .f-he { background: linear-gradient(90deg, #c81e2b, #e11d48); }
+  .f-hy { background: #64748b; }
+  .f-op { background: #0f172a; }
+  .note {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px dashed #d6d0c4;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: #475569;
+  }
+  .legend { display: flex; gap: 18px; margin-bottom: 16px; font-size: 12px; font-weight: 600; }
+  .lg { display: flex; align-items: center; gap: 6px; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="kicker">PUBLISHED BENCHMARKS · 2026-12</div>
+    <h1>Gemini Helium 公开基准与单任务成本横评（引用第三方与官方数据）</h1>
+    <p class="sub">作为实测前初筛底盘：仅录入已公开核验数值，未补填未公布的对比项。单任务成本与输出速度决定日常工作流 ROI。</p>
+
+    <div class="legend">
+      <div class="lg"><span class="sw f-he"></span>Gemini Helium (xhigh)</div>
+      <div class="lg"><span class="sw f-hy"></span>Gemini 4 Hydrogen (xhigh / prev)</div>
+      <div class="lg"><span class="sw f-op"></span>Claude Opus 5.5 (max)</div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>Artificial Analysis Intelligence Index v5.1</h2>
+        <div class="src">source: artificialanalysis.ai · 按 0–100 真实刻度绘制</div>
+        <div class="bar-row"><div class="bar-meta"><span>Gemini Helium (xhigh)</span><span class="val">55</span></div><div class="track"><div class="fill f-he" style="width:55%"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span>Gemini 4 Hydrogen (xhigh)</span><span class="val">50</span></div><div class="track"><div class="fill f-hy" style="width:50%"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span>Claude Opus 5.5 (max)</span><span class="val">55</span></div><div class="track"><div class="fill f-op" style="width:55%"></div></div></div>
+      </div>
+
+      <div class="panel">
+        <h2>AA 单任务平均成本（越低越省钱）</h2>
+        <div class="src">source: artificialanalysis.ai · USD / task</div>
+        <div class="bar-row"><div class="bar-meta"><span>Gemini Helium (xhigh)</span><span class="val">$3.80</span></div><div class="track"><div class="fill f-he" style="width:31.7%"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span>Claude Opus 5.5 (max)</span><span class="val">$11.99</span></div><div class="track"><div class="fill f-op" style="width:100%"></div></div></div>
+        <div class="bar-meta" style="margin-top:8px;color:#64748b;font-weight:500;"><span>同分（55）下，Helium 成本约为主流对比档的 31.7%</span></div>
+      </div>
+
+      <div class="panel">
+        <h2>Terminal-Bench 4.1（终端 Agent 实操）</h2>
+        <div class="src">source: artificialanalysis.ai · %</div>
+        <div class="bar-row"><div class="bar-meta"><span>Gemini Helium (xhigh)</span><span class="val">62%</span></div><div class="track"><div class="fill f-he" style="width:62%"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span>Gemini 4 Hydrogen</span><span class="val">55%</span></div><div class="track"><div class="fill f-hy" style="width:55%"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span>Claude Opus 5.5</span><span class="val">59%</span></div><div class="track"><div class="fill f-op" style="width:59%"></div></div></div>
+      </div>
+
+      <div class="panel">
+        <h2>HLE-Diamond 与 Code Arena WebDev</h2>
+        <div class="src">DeepMind Model Card (%) / blog.google (Elo, 0–2000 刻度)</div>
+        <div class="bar-row"><div class="bar-meta"><span>HLE-Diamond · Helium (xhigh)</span><span class="val">64.7%</span></div><div class="track"><div class="fill f-he" style="width:64.7%"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span>HLE-Diamond · Hydrogen</span><span class="val">58.8%</span></div><div class="track"><div class="fill f-hy" style="width:58.8%"></div></div></div>
+        <div class="bar-row" style="margin-top:12px;"><div class="bar-meta"><span>WebDev Arena · Helium</span><span class="val">1,755</span></div><div class="track"><div class="fill f-he" style="width:87.75%"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span>WebDev Arena · Hydrogen</span><span class="val">1,699</span></div><div class="track"><div class="fill f-hy" style="width:84.95%"></div></div></div>
+      </div>
+    </div>
+
+    <div class="note">
+      口径说明：① 上述均为公开披露数据，<strong>并非本次本地单模型会话复跑所得</strong>；② Standard API 定价：$1.50 / 1M input，$7.50 / 1M output（缓存输入 $0.075 / 1M），与 Hydrogen 持平，但官方称默认高思考档输出 Token 减少超 40%；③ 实测环境差异（harness、prompt wrapper、thinking tier）通常可带来 10–20 个百分点波动，公开榜单仅作选型初筛。
+    </div>
+  </div>
+</body>
+</html>
