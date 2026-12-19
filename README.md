@@ -16,7 +16,7 @@
 
 | 日期 | 模型与档位 | 目录 | 实测文章 | 备注 |
 | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-19 | Gemini Helium (`Extra High`) | [evaluations/2026-12-gemini-helium-xhigh](evaluations/2026-12-gemini-helium-xhigh/) | [实测文章](evaluations/2026-12-gemini-helium-xhigh/article/gemini-helium-xhigh-review.md) | 含 [32s 演示 MP4](evaluations/2026-12-gemini-helium-xhigh/videos/gemini_helium_demo_reel.mp4)、首轮瑕疵与 `order_id` 自修复记录 |
+| 2026-12-19 | Gemini Helium (`Extra High`) | [evaluations/2026-12-gemini-helium-xhigh](evaluations/2026-12-gemini-helium-xhigh/) | [实测文章](evaluations/2026-12-gemini-helium-xhigh/article/gemini-helium-xhigh-review.md) | 含首轮基线、[4 个独立 Deluxe 交互版](evaluations/2026-12-gemini-helium-xhigh/deluxe/README.md)与全套 MP4/GIF |
 
 ## 口径说明
 

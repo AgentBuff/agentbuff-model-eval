@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>多球旋转多边形物理实验室 · Rigid-Body Physics Lab Deluxe</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #070c17;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+  }
+  .layout {
+    width: 100vw;
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 330px;
+    gap: 16px;
+    padding: 16px;
+  }
+  .viewport {
+    position: relative;
+    background: radial-gradient(circle at 50% 48%, #132036 0%, #070c17 75%);
+    border: 1px solid #1e2d48;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.45);
+  }
+  canvas#sim { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  .vp-badge {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    background: rgba(11, 18, 32, 0.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 8px 12px;
+    pointer-events: none;
+  }
+  .vp-badge h1 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+  .vp-badge h1 span { font-size: 9.5px; background: #f59e0b; color: #0f172a; padding: 1px 6px; border-radius: 4px; font-weight: 800; }
+  .vp-badge p { font-size: 10.5px; color: #94a3b8; font-family: "SF Mono", Menlo, monospace; margin-top: 2px; }
+  .vp-hint {
+    position: absolute;
+    bottom: 12px;
+    left: 16px;
+    font-size: 11px;
+    color: #64748b;
+    font-family: "SF Mono", Menlo, monospace;
+    pointer-events: none;
+  }
+
+  .panel {
+    background: #0d1525;
+    border: 1px solid #1e2d48;
+    border-radius: 18px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    overflow: hidden;
+  }
+  .sec-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .stat {
+    background: #080e1a;
+    border: 1px solid #1b2840;
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-family: "SF Mono", Menlo, monospace;
+  }
+  .stat .k { font-size: 9px; color: #64748b; letter-spacing: 0.06em; text-transform: uppercase; }
+  .stat .v { font-size: 14.5px; font-weight: 700; color: #38bdf8; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .stat .v.ok { color: #34d399; }
+  .stat .v.warn { color: #fbbf24; }
+  .stat .v.err { color: #f87171; }
+
+  .energy-box {
+    background: #080e1a;
+    border: 1px solid #1b2840;
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .e-leg {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-family: "SF Mono", Menlo, monospace;
+    color: #94a3b8;
+    margin-bottom: 4px;
+  }
+  canvas#chart { display: block; width: 100%; height: 74px; }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  button {
+    flex: 1;
+    min-width: 54px;
+    background: #172338;
+    color: #e2e8f0;
+    border: 1px solid #2a3c59;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: none;
+    white-space: nowrap;
+  }
+  button:hover { background: #223352; }
+  button.active { background: #0ea5e9; border-color: #38bdf8; color: #082f49; }
+  button.active-amber { background: #f59e0b; border-color: #fbbf24; color: #0f172a; }
+  button.danger { background: #45161f; border-color: #7f1d1d; color: #fca5a5; }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 78px 1fr 48px;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: #cbd5e1;
+  }
+  .slider-row span.val { font-family: "SF Mono", Menlo, monospace; text-align: right; color: #fbbf24; font-size: 11px; }
+  input[type="range"] { width: 100%; accent-color: #38bdf8; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="viewport" id="vp">
+    <canvas id="sim"></canvas>
+    <div class="vp-badge">
+      <h1>多球旋转多边形物理实验室 <span>DELUXE</span></h1>
+      <p>24 substeps/frame · Rigid-Body Spin + Ball-Ball + Pre-Projection Audit</p>
+    </div>
+    <div class="vp-hint">点击画布任意位置投放新球体 · 支持角动量自旋与能量实时监控</div>
+  </div>
+
+  <aside class="panel">
+    <div>
+      <div class="sec-title">实时遥测（含投影前最大穿透）</div>
+      <div class="stats">
+        <div class="stat"><div class="k">Wall / Ball Hits</div><div class="v" id="sHits">0 / 0</div></div>
+        <div class="stat"><div class="k">Active Balls</div><div class="v warn" id="sBalls">5</div></div>
+        <div class="stat"><div class="k">Max Pre-Pen Δ</div><div class="v ok" id="sPen">0.00 px</div></div>
+        <div class="stat"><div class="k">Polygon Angle</div><div class="v" id="sAng">0.0°</div></div>
+        <div class="stat"><div class="k">Total Energy</div><div class="v warn" id="sEnergy">0</div></div>
+        <div class="stat"><div class="k">Escaped</div><div class="v ok" id="sEsc">FALSE</div></div>
+      </div>
+    </div>
+
+    <div class="energy-box">
+      <div class="e-leg">
+        <span style="color:#38bdf8">● 动能</span>
+        <span style="color:#34d399">● 势能</span>
+        <span style="color:#fbbf24">● 转动</span>
+        <span style="color:#f43f5e">● 总机械能</span>
+      </div>
+      <canvas id="chart" width="276" height="74"></canvas>
+    </div>
+
+    <div>
+      <div class="sec-title">容器边数</div>
+      <div class="btn-row" id="sidesRow">
+        <button data-s="3">三角</button>
+        <button data-s="5">五边</button>
+        <button data-s="6" class="active">六边</button>
+        <button data-s="8">八边</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title">物理预设</div>
+      <div class="btn-row" id="presetRow">
+        <button data-p="std" class="active-amber">标准</button>
+        <button data-p="rubber">高弹</button>
+        <button data-p="ice">冰面</button>
+        <button data-p="spin">离心</button>
+        <button data-p="zerog">零重力</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="sec-title" style="margin-bottom:0">参数控制</div>
+      <div class="slider-row"><span>角速度 ω</span><input id="slOmega" type="range" min="-2.6" max="2.6" step="0.05" value="0.85"/><span class="val" id="vOmega">0.85</span></div>
+      <div class="slider-row"><span>重力 g</span><input id="slGrav" type="range" min="0" max="1500" step="20" value="940"/><span class="val" id="vGrav">940</span></div>
+      <div class="slider-row"><span>弹性 e</span><input id="slRest" type="range" min="0.4" max="1.0" step="0.02" value="0.88"/><span class="val" id="vRest">0.88</span></div>
+      <div class="slider-row"><span>摩擦 μ</span><input id="slFric" type="range" min="0" max="0.6" step="0.02" value="0.22"/><span class="val" id="vFric">0.22</span></div>
+    </div>
+
+    <div class="btn-row" style="margin-top:auto;">
+      <button id="btnAdd">＋ 投球</button>
+      <button id="btnSlow">0.25×</button>
+      <button id="btnVec" class="active">矢量</button>
+      <button id="btnReset" class="danger">重置</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const sim = document.getElementById('sim');
+  const ctx = sim.getContext('2d');
+  const chart = document.getElementById('chart');
+  const cctx = chart.getContext('2d');
+  const vp = document.getElementById('vp');
+
+  const PALETTES = [
+    ['#fef08a', '#f59e0b', '#b45309'],
+    ['#bae6fd', '#0ea5e9', '#0369a1'],
+    ['#fbcfe8', '#ec4899', '#9d174d'],
+    ['#bbf7d0', '#10b981', '#047857'],
+    ['#ddd6fe', '#8b5cf6', '#5b21b6'],
+    ['#fed7aa', '#f97316', '#9a3412'],
+  ];
+
+  let W = 900, H = 680, cx = 450, cy = 340, R = 250;
+  function resize() {
+    const rect = vp.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(400, Math.round(rect.width));
+    H = Math.max(400, Math.round(rect.height));
+    sim.width = W * dpr;
+    sim.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = W / 2;
+    cy = H / 2 + 10;
+    R = Math.min(W, H) * 0.405;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // State
+  let sides = 6;
+  let omega = 0.85;
+  let gravity = 940;
+  let restitution = 0.88;
+  let friction = 0.22;
+  let timeScale = 1.0;
+  let showVectors = true;
+  let angle = 0;
+  let simTime = 0;
+  let wallHits = 0;
+  let ballHits = 0;
+  let maxPrePen = 0;
+  let escaped = false;
+  let balls = [];
+  let sparks = [];
+  let eHist = [];
+  const SUBSTEPS = 24;
+  const DT = 1 / 60;
+
+  function makeBall(x, y, vx, vy, r, idx) {
+    return {
+      x, y, vx, vy, r,
+      m: r * r * 0.01,
+      angle: 0,
+      omega: (Math.random() - 0.5) * 3,
+      pal: PALETTES[idx % PALETTES.length],
+      trail: [],
+    };
+  }
+
+  function resetBalls() {
+    angle = 0;
+    simTime = 0;
+    wallHits = 0;
+    ballHits = 0;
+    maxPrePen = 0;
+    escaped = false;
+    sparks = [];
+    eHist = [];
+    balls = [
+      makeBall(cx - 58, cy - 88, 220, -60, 18, 0),
+      makeBall(cx + 42, cy - 110, -180, 30, 15, 1),
+      makeBall(cx - 10, cy - 40, 120, 140, 14, 2),
+      makeBall(cx + 76, cy - 45, -140, -110, 16, 3),
+      makeBall(cx - 86, cy + 8, 160, -140, 13, 4),
+    ];
+  }
+  resetBalls();
+
+  function addBallAt(x, y) {
+    if (balls.length >= 16) return;
+    if (Math.hypot(x - cx, y - cy) > R * 0.72) {
+      x = cx + (Math.random() - 0.5) * 80;
+      y = cy - 60;
+    }
+    balls.push(makeBall(x, y, (Math.random() - 0.5) * 340, -80 - Math.random() * 120, 12 + Math.floor(Math.random() * 7), balls.length));
+  }
+
+  function spawnSparks(x, y, color, count = 6) {
+    for (let i = 0; i < count; i++) {
+      if (sparks.length > 160) break;
+      const a = Math.random() * Math.PI * 2;
+      const s = 55 + Math.random() * 160;
+      sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.35 + Math.random() * 0.25, age: 0, color });
+    }
+  }
+
+  function getVertices(a) {
+    const v = [];
+    for (let i = 0; i < sides; i++) {
+      const th = a + (i * Math.PI * 2) / sides;
+      v.push({ x: cx + Math.cos(th) * R, y: cy + Math.sin(th) * R });
+    }
+    return v;
+  }
+
+  function stepSub(h) {
+    angle += omega * h;
+    simTime += h;
+    const verts = getVertices(angle);
+
+    // 1) Integrate balls
+    for (const b of balls) {
+      b.vy += gravity * h;
+      const drag = Math.max(0, 1 - 0.015 * h);
+      b.vx *= drag;
+      b.vy *= drag;
+      b.x += b.vx * h;
+      b.y += b.vy * h;
+      b.angle += b.omega * h;
+    }
+
+    // 2) Ball-to-Ball rigid-body elastic collisions
+    for (let i = 0; i < balls.length; i++) {
+      for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i], b = balls[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const minD = a.r + b.r;
+        if (dist > 0.0001 && dist < minD) {
+          const nx = dx / dist, ny = dy / dist;
+          const overlap = minD - dist;
+          const invA = 1 / a.m, invB = 1 / b.m;
+          const invSum = invA + invB;
+          a.x -= nx * overlap * (invA / invSum);
+          a.y -= ny * overlap * (invA / invSum);
+          b.x += nx * overlap * (invB / invSum);
+          b.y += ny * overlap * (invB / invSum);
+
+          const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+          const vn = rvx * nx + rvy * ny;
+          if (vn < 0) {
+            const jn = -(1 + restitution) * vn / invSum;
+            a.vx -= jn * nx * invA; a.vy -= jn * ny * invA;
+            b.vx += jn * nx * invB; b.vy += jn * ny * invB;
+            if (-vn > 55) {
+              ballHits++;
+              spawnSparks((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, '#f8fafc', 4);
+            }
+          }
+        }
+      }
+    }
+
+    // 3) Ball-to-Rotating-Wall collision with spin torque & PRE-projection measurement!
+    for (const b of balls) {
+      for (let i = 0; i < sides; i++) {
+        const p1 = verts[i], p2 = verts[(i + 1) % sides];
+        const ex = p2.x - p1.x, ey = p2.y - p1.y;
+        const len = Math.hypot(ex, ey);
+        let nx = -ey / len, ny = ex / len;
+        const mx = (p1.x + p2.x) * 0.5, my = (p1.y + p2.y) * 0.5;
+        if (nx * (cx - mx) + ny * (cy - my) < 0) { nx = -nx; ny = -ny; }
+        const tx = -ny, ty = nx;
+
+        const dist = (b.x - p1.x) * nx + (b.y - p1.y) * ny;
+        if (dist < b.r) {
+          const pen = b.r - dist;
+          // Record genuine PRE-projection penetration depth!
+          if (pen > maxPrePen) maxPrePen = pen;
+
+          b.x += nx * pen;
+          b.y += ny * pen;
+
+          const cpx = b.x - nx * b.r, cpy = b.y - ny * b.r;
+          const rx = cpx - cx, ry = cpy - cy;
+          const vwx = -omega * ry, vwy = omega * rx;
+          // Ball surface velocity includes its own spin: r_c = (-nx*r, -ny*r) => omega x r_c = (omega*ny*r, -omega*nx*r)
+          const bsx = b.vx + b.omega * ny * b.r;
+          const bsy = b.vy - b.omega * nx * b.r;
+          const rvx = bsx - vwx, rvy = bsy - vwy;
+          const vn = (b.vx - vwx) * nx + (b.vy - vwy) * ny;
+
+          if (vn < 0) {
+            const jn = -(1 + restitution) * vn;
+            const vt = rvx * tx + rvy * ty;
+            // Effective tangential inertia factor for solid disk: 1 + 2 = 3
+            let jt = -vt / 3.0;
+            const maxJt = friction * jn;
+            jt = Math.max(-maxJt, Math.min(maxJt, jt));
+
+            b.vx += jn * nx + jt * tx;
+            b.vy += jn * ny + jt * ty;
+            // Torque changes ball spin (I = 0.5 * m * r^2)
+            b.omega += (-2 * jt) / b.r;
+
+            if (-vn > 55) {
+              wallHits++;
+              spawnSparks(cpx, cpy, b.pal[1], 6);
+            }
+          }
+        }
+      }
+      if (Math.hypot(b.x - cx, b.y - cy) > R + 4 || Number.isNaN(b.x) || Number.isNaN(b.y)) {
+        escaped = true;
+      }
+    }
+  }
+
+  function stepFrame() {
+    const dt = DT * timeScale;
+    const h = dt / SUBSTEPS;
+    for (let s = 0; s < SUBSTEPS; s++) stepSub(h);
+
+    for (const b of balls) {
+      b.trail.push({ x: b.x, y: b.y });
+      if (b.trail.length > 26) b.trail.shift();
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.age += dt;
+      sp.vy += gravity * 0.25 * dt;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      if (sp.age >= sp.life) sparks.splice(i, 1);
+    }
+
+    // Energy accounting (scaled down by 1e4 for readable HUD)
+    let ke = 0, pe = 0, re = 0;
+    const floorY = cy + R;
+    for (const b of balls) {
+      ke += 0.5 * b.m * (b.vx * b.vx + b.vy * b.vy);
+      re += 0.25 * b.m * b.r * b.r * b.omega * b.omega;
+      pe += b.m * gravity * Math.max(0, floorY - b.y);
+    }
+    eHist.push({ ke: ke / 1e5, pe: pe / 1e5, re: re / 1e5, tot: (ke + pe + re) / 1e5 });
+    if (eHist.length > 90) eHist.shift();
+  }
+
+  function drawChart() {
+    const cw = chart.width, ch = chart.height;
+    cctx.clearRect(0, 0, cw, ch);
+    cctx.fillStyle = '#060b14';
+    cctx.fillRect(0, 0, cw, ch);
+    if (eHist.length < 2) return;
+    let maxE = 1;
+    for (const d of eHist) if (d.tot > maxE) maxE = d.tot;
+    maxE *= 1.15;
+
+    const plot = (key, color, lw = 1.6) => {
+      cctx.beginPath();
+      eHist.forEach((d, idx) => {
+        const px = (idx / 89) * cw;
+        const py = ch - 4 - (d[key] / maxE) * (ch - 10);
+        if (idx === 0) cctx.moveTo(px, py);
+        else cctx.lineTo(px, py);
+      });
+      cctx.strokeStyle = color;
+      cctx.lineWidth = lw;
+      cctx.stroke();
+    };
+    plot('ke', '#38bdf8', 1.4);
+    plot('pe', '#34d399', 1.4);
+    plot('re', '#fbbf24', 1.4);
+    plot('tot', '#f43f5e', 2.0);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const verts = getVertices(angle);
+
+    // Subtle radial coordinate grid
+    ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+    ctx.lineWidth = 1;
+    [R * 0.5, R].forEach((rad) => {
+      ctx.beginPath();
+      ctx.setLineDash([4, 6]);
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // Soft polygon backdrop glow
+    ctx.beginPath();
+    verts.forEach((v, i) => (i === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y)));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.04)';
+    ctx.fill();
+
+    // Polygon edges (highlight edge 0 in amber to track rotation unambiguously)
+    for (let i = 0; i < sides; i++) {
+      const p1 = verts[i], p2 = verts[(i + 1) % sides];
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.strokeStyle = i === 0 ? '#f59e0b' : '#38bdf8';
+      ctx.lineWidth = i === 0 ? 6 : 4.5;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = i === 0 ? 'rgba(245,158,11,0.55)' : 'rgba(56,189,248,0.45)';
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    for (const v of verts) {
+      ctx.beginPath(); ctx.arc(v.x, v.y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#f8fafc'; ctx.fill();
+    }
+
+    // Motion trails
+    for (const b of balls) {
+      for (let i = 1; i < b.trail.length; i++) {
+        const a = (i / b.trail.length) * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(b.trail[i - 1].x, b.trail[i - 1].y);
+        ctx.lineTo(b.trail[i].x, b.trail[i].y);
+        ctx.strokeStyle = b.pal[1];
+        ctx.globalAlpha = a;
+        ctx.lineWidth = (i / b.trail.length) * b.r * 0.55;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Balls with radial stripe showing real spin torque!
+    for (const b of balls) {
+      const g = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.35, 2, b.x, b.y, b.r);
+      g.addColorStop(0, b.pal[0]);
+      g.addColorStop(0.55, b.pal[1]);
+      g.addColorStop(1, b.pal[2]);
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+      // Spin reference line + dot
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x + Math.cos(b.angle) * (b.r - 2), b.y + Math.sin(b.angle) * (b.r - 2));
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      if (showVectors) {
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(b.x + b.vx * 0.09, b.y + b.vy * 0.09);
+        ctx.strokeStyle = 'rgba(248,250,252,0.58)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    }
+
+    // Collision sparks
+    for (const sp of sparks) {
+      const a = 1 - sp.age / sp.life;
+      ctx.fillStyle = sp.color;
+      ctx.globalAlpha = a;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 2.5 * a + 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Telemetry
+    document.getElementById('sHits').textContent = `${wallHits} / ${ballHits}`;
+    document.getElementById('sBalls').textContent = String(balls.length);
+    const penEl = document.getElementById('sPen');
+    penEl.textContent = `${maxPrePen.toFixed(2)} px`;
+    penEl.className = `v ${maxPrePen < 2.0 ? 'ok' : (maxPrePen < 5 ? 'warn' : 'err')}`;
+    const deg = (((angle * 180) / Math.PI) % 360 + 360) % 360;
+    document.getElementById('sAng').textContent = `${deg.toFixed(1)}°`;
+    const lastE = eHist.length ? eHist[eHist.length - 1].tot : 0;
+    document.getElementById('sEnergy').textContent = lastE.toFixed(1);
+    const escEl = document.getElementById('sEsc');
+    escEl.textContent = escaped ? 'TRUE' : 'FALSE';
+    escEl.className = `v ${escaped ? 'err' : 'ok'}`;
+    drawChart();
+  }
+
+  // Controls
+  function syncSliders() {
+    document.getElementById('slOmega').value = omega; document.getElementById('vOmega').textContent = omega.toFixed(2);
+    document.getElementById('slGrav').value = gravity; document.getElementById('vGrav').textContent = String(gravity);
+    document.getElementById('slRest').value = restitution; document.getElementById('vRest').textContent = restitution.toFixed(2);
+    document.getElementById('slFric').value = friction; document.getElementById('vFric').textContent = friction.toFixed(2);
+  }
+  document.getElementById('slOmega').addEventListener('input', (e) => { omega = parseFloat(e.target.value); syncSliders(); });
+  document.getElementById('slGrav').addEventListener('input', (e) => { gravity = parseInt(e.target.value, 10); syncSliders(); });
+  document.getElementById('slRest').addEventListener('input', (e) => { restitution = parseFloat(e.target.value); syncSliders(); });
+  document.getElementById('slFric').addEventListener('input', (e) => { friction = parseFloat(e.target.value); syncSliders(); });
+
+  document.querySelectorAll('#sidesRow button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sides = parseInt(btn.dataset.s, 10);
+      document.querySelectorAll('#sidesRow button').forEach((b) => b.classList.toggle('active', b === btn));
+      resetBalls();
+    });
+  });
+
+  const PRESETS = {
+    std:   { omega: 0.85, gravity: 940,  restitution: 0.88, friction: 0.22 },
+    rubber:{ omega: 0.70, gravity: 880,  restitution: 0.99, friction: 0.14 },
+    ice:   { omega: 1.25, gravity: 960,  restitution: 0.86, friction: 0.00 },
+    spin:  { omega: 2.35, gravity: 620,  restitution: 0.85, friction: 0.38 },
+    zerog: { omega: 0.95, gravity: 0,    restitution: 0.98, friction: 0.12 },
+  };
+  document.querySelectorAll('#presetRow button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = PRESETS[btn.dataset.p];
+      Object.assign(globalThis, {}); // no-op
+      omega = p.omega; gravity = p.gravity; restitution = p.restitution; friction = p.friction;
+      syncSliders();
+      document.querySelectorAll('#presetRow button').forEach((b) => b.classList.toggle('active-amber', b === btn));
+    });
+  });
+
+  document.getElementById('btnAdd').addEventListener('click', () => addBallAt(cx, cy - 80));
+  document.getElementById('btnSlow').addEventListener('click', (e) => {
+    timeScale = timeScale === 1.0 ? 0.25 : 1.0;
+    e.target.classList.toggle('active-amber', timeScale < 1);
+  });
+  document.getElementById('btnVec').addEventListener('click', (e) => {
+    showVectors = !showVectors;
+    e.target.classList.toggle('active', showVectors);
+  });
+  document.getElementById('btnReset').addEventListener('click', resetBalls);
+  sim.addEventListener('pointerdown', (e) => {
+    const r = sim.getBoundingClientRect();
+    addBallAt(e.clientX - r.left, e.clientY - r.top);
+  });
+
+  // Deterministic recording & QA hooks
+  window.__deluxeAction = (o = {}) => {
+    if (o.sides) { sides = o.sides; document.querySelectorAll('#sidesRow button').forEach((b) => b.classList.toggle('active', Number(b.dataset.s) === sides)); resetBalls(); }
+    if (o.preset && PRESETS[o.preset]) {
+      const p = PRESETS[o.preset];
+      omega = p.omega; gravity = p.gravity; restitution = p.restitution; friction = p.friction; syncSliders();
+      document.querySelectorAll('#presetRow button').forEach((b) => b.classList.toggle('active-amber', b.dataset.p === o.preset));
+    }
+    if (o.addBall) addBallAt(cx + (Math.random() - 0.5) * 60, cy - 90);
+  };
+  window.__advance = (frames) => {
+    for (let i = 0; i < frames; i++) stepFrame();
+    draw();
+    return { simTime: Number(simTime.toFixed(2)), sides, balls: balls.length, wallHits, ballHits, maxPrePen: Number(maxPrePen.toFixed(3)), escaped };
+  };
+
+  draw();
+  function loop() { stepFrame(); draw(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

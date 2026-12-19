@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>浮岛等距体素城堡世界 · Floating Voxel Castle Deluxe</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #070d1b;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    color: #f1f5f9;
+  }
+  canvas#c { display: block; width: 100vw; height: 100vh; cursor: grab; }
+  canvas#c:active { cursor: grabbing; }
+  .hud-top {
+    position: fixed;
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+  }
+  .card {
+    pointer-events: auto;
+    background: rgba(11, 18, 32, 0.72);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 9px 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+  }
+  .card h1 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+  .card h1 span { font-size: 9.5px; background: #10b981; color: #052e16; padding: 1px 6px; border-radius: 4px; font-weight: 800; }
+  .card p { font-size: 10.5px; color: #cbd5e1; margin-top: 2px; font-family: "SF Mono", Menlo, monospace; }
+  .telemetry { text-align: right; font-family: "SF Mono", Menlo, monospace; font-size: 11px; line-height: 1.5; }
+  .telemetry b { color: #fbbf24; }
+  .hud-bottom {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(11, 18, 32, 0.78);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 999px;
+    padding: 6px 10px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+  }
+  .sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.16); margin: 0 3px; }
+  button {
+    border: none;
+    background: transparent;
+    color: #e2e8f0;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button:hover { background: rgba(255, 255, 255, 0.12); }
+  button.active { background: #c81e2b; color: #fff; }
+  button.active-cyan { background: #0ea5e9; color: #082f49; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud-top">
+  <div class="card">
+    <h1>浮岛等距体素城堡世界 <span>DELUXE</span></h1>
+    <p>Occlusion-Safe Glow · Waterfall · Windmill · Villagers · Weather</p>
+  </div>
+  <div class="card telemetry" id="telemetry">
+    Voxels: <b>—</b><br/>
+    Angle: 0° (SE) · Day<br/>
+    Weather: Clear
+  </div>
+</div>
+
+<div class="hud-bottom">
+  <button id="rot-l">↺ -90°</button>
+  <button id="rot-r">↻ +90°</button>
+  <div class="sep"></div>
+  <button id="m-dawn">晨雾</button>
+  <button id="m-day" class="active">正午</button>
+  <button id="m-sunset">黄昏</button>
+  <button id="m-night">月夜</button>
+  <div class="sep"></div>
+  <button id="w-clear" class="active-cyan">晴朗</button>
+  <button id="w-rain">细雨</button>
+  <button id="w-snow">飘雪</button>
+  <div class="sep"></div>
+  <button id="z-out">－</button>
+  <button id="z-in">＋</button>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const N = 26;
+  const voxels = new Map();
+  const key = (x, y, z) => `${x},${y},${z}`;
+  const setV = (x, y, z, type) => {
+    if (x < 0 || x >= N || y < 0 || y >= N || z < -8 || z >= 30) return;
+    voxels.set(key(x, y, z), { x, y, z, type });
+  };
+  const delV = (x, y, z) => voxels.delete(key(x, y, z));
+  const hasV = (x, y, z) => voxels.has(key(x, y, z));
+  const hash = (x, y, z = 0) => {
+    const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+    return n - Math.floor(n);
+  };
+
+  // ==================== BUILD FLOATING ISLAND & CASTLE ====================
+  const mid = (N - 1) / 2;
+
+  // 1) Floating tapered rocky underside (z = -6..1) with crystal veins & dangling vines
+  for (let x = 0; x < N; x++) {
+    for (let y = 0; y < N; y++) {
+      const dx = (x - mid) / (mid + 0.5);
+      const dy = (y - mid) / (mid + 0.5);
+      const dist = Math.hypot(dx, dy);
+      if (dist > 1.16) continue;
+      // Topsoil & rocky skirt
+      setV(x, y, 0, 'dirt');
+      const depth = Math.max(1, Math.round((1.12 - dist) * 6.5 + hash(x, y) * 2.2));
+      for (let z = -1; z >= -depth; z--) {
+        if (z === -depth && hash(x, y, z) > 0.86) setV(x, y, z, 'crystal');
+        else setV(x, y, z, hash(x, y, z) > 0.72 ? 'rock_dark' : 'rock');
+      }
+      // Hanging moss vines around outer cliff rim
+      if (dist > 0.86 && dist < 1.1 && hash(x, y, 9) > 0.8) {
+        const vLen = 2 + Math.floor(hash(x, y, 3) * 3);
+        for (let vz = 0; vz < vLen; vz++) setV(x, y, -vz - 1, 'vine');
+      }
+    }
+  }
+
+  // 2) Surface terrain, moat, lagoon, bridge & waterfall spillway
+  for (let x = 0; x < N; x++) {
+    for (let y = 0; y < N; y++) {
+      if (!hasV(x, y, 0)) continue;
+      const inIsland = x >= 6 && x <= 19 && y >= 6 && y <= 19;
+      const inMoat = (x >= 3 && x <= 22 && y >= 3 && y <= 22) && !inIsland;
+      const isWaterfallEdge = x >= 11 && x <= 13 && y >= 23 && y <= 25;
+      const isSpillChannel = x >= 11 && x <= 13 && y >= 20 && y <= 22;
+      const isMainBridge = (x >= 12 && x <= 13 && y >= 20 && y <= 22) && !isSpillChannel;
+
+      if (isWaterfallEdge) {
+        setV(x, y, 1, 'water');
+        delV(x, y, 2);
+      } else if (inMoat) {
+        // Side boat dock on west moat
+        if (x === 3 && y >= 11 && y <= 13) setV(x, y, 1, 'water');
+        setV(x, y, 1, 'water');
+      } else if (inIsland) {
+        setV(x, y, 1, 'dirt');
+        const isCourtyard = x >= 7 && x <= 18 && y >= 7 && y <= 18;
+        const isRoad = (x >= 12 && x <= 13 && y >= 13 && y <= 19) || (y === 15 && x >= 8 && x <= 17);
+        setV(x, y, 2, isRoad ? 'path' : (isCourtyard ? (hash(x, y) > 0.78 ? 'cobble_alt' : 'cobble') : 'grass'));
+      } else {
+        setV(x, y, 1, 'dirt');
+        // Outer meadow terrace
+        const isOuterRoad = (x >= 16 && x <= 17 && y >= 23) || (y >= 20 && y <= 22 && x === 16);
+        setV(x, y, 2, isOuterRoad ? 'path' : (hash(x, y) > 0.72 ? 'grass_alt' : 'grass'));
+      }
+      void isMainBridge;
+    }
+  }
+  // Stone arched bridge over EAST moat (x=20..22, y=12..13) leading to Windmill Meadow!
+  for (let bx = 20; bx <= 22; bx++) {
+    setV(bx, 12, 2, 'wood_bridge');
+    setV(bx, 13, 2, 'wood_bridge');
+    if (bx === 21) { setV(bx, 11, 2, 'stone_trim'); setV(bx, 14, 2, 'stone_trim'); }
+  }
+  // Waterfall cascading cleanly off the south cliff (x=11..13, y=25)
+  for (let wx = 11; wx <= 13; wx++) {
+    for (let z = 1; z >= -7; z--) setV(wx, 25, z, 'waterfall');
+  }
+  // Wooden boat dock on west side moat (x=2..4, y=12)
+  setV(2, 12, 2, 'wood_bridge'); setV(3, 12, 2, 'wood_bridge'); setV(4, 12, 2, 'wood_bridge');
+  // Floating front road & gatehouse bridge on south-east shifted left (x=7..8, y=20..24)
+  for (let by = 20; by <= 23; by++) {
+    setV(7, by, 2, 'wood_bridge'); setV(8, by, 2, 'wood_bridge');
+  }
+  setV(7, 24, 2, 'path'); setV(8, 24, 2, 'path');
+  setV(6, 20, 3, 'lantern'); setV(9, 20, 3, 'lantern');
+
+  // 3) Outer Curtain Walls (x=6..19, y=6..19)
+  for (let i = 6; i <= 19; i++) {
+    for (let z = 3; z <= 6; z++) {
+      const mat = hash(i, z) > 0.78 ? 'stone_dark' : (hash(i, z, 2) > 0.8 ? 'stone_light' : 'stone');
+      setV(i, 6, z, mat);
+      setV(i, 19, z, mat);
+      setV(6, i, z, mat);
+      setV(19, i, z, mat);
+    }
+    if (i % 2 === 0) {
+      setV(i, 6, 7, 'stone_trim');
+      setV(i, 19, 7, 'stone_trim');
+      setV(6, i, 7, 'stone_trim');
+      setV(19, i, 7, 'stone_trim');
+    }
+  }
+  // South Gatehouse aligned with front bridge (x=7..8, y=19)
+  for (let x = 7; x <= 8; x++) {
+    for (let z = 3; z <= 5; z++) delV(x, 19, z);
+    setV(x, 19, 6, 'stone_trim');
+    setV(x, 19, 7, 'stone_dark');
+    setV(x, 19, 8, 'stone_trim');
+  }
+  // Side gate to Windmill Bridge (x=19, y=12..13)
+  for (let y = 12; y <= 13; y++) {
+    for (let z = 3; z <= 5; z++) delV(19, y, z);
+    setV(19, y, 6, 'stone_trim');
+    setV(19, y, 7, 'stone_dark');
+  }
+  // Gatehouse torches
+  setV(6, 20, 4, 'lantern'); setV(9, 20, 4, 'lantern');
+
+  // 4) Four Tall Corner Towers (symmetric roofs & banners!)
+  const towers = [
+    { cx: 6, cy: 6, h: 12, roof: 'roof_blue', flag: 'flag_red' },
+    { cx: 19, cy: 6, h: 13, roof: 'roof_blue', flag: 'flag_gold' },
+    { cx: 6, cy: 19, h: 11, roof: 'roof_red', flag: 'flag_red' },
+    { cx: 19, cy: 19, h: 11, roof: 'roof_red', flag: 'flag_gold' },
+  ];
+  for (const t of towers) {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let z = 2; z <= t.h; z++) {
+          const edge = Math.abs(dx) === 1 || Math.abs(dy) === 1;
+          if (!edge && z > 2 && z < t.h) continue;
+          const isWin = (z === 8 || z === 10) && ((dx === 0 && Math.abs(dy) === 1) || (dy === 0 && Math.abs(dx) === 1));
+          setV(t.cx + dx, t.cy + dy, z, isWin ? 'window' : (hash(t.cx + dx, t.cy + dy, z) > 0.72 ? 'stone_dark' : 'stone'));
+        }
+        setV(t.cx + dx, t.cy + dy, t.h + 1, 'stone_trim');
+        setV(t.cx + dx, t.cy + dy, t.h + 2, t.roof);
+      }
+    }
+    setV(t.cx, t.cy, t.h + 3, t.roof);
+    setV(t.cx, t.cy, t.h + 4, t.roof);
+    setV(t.cx, t.cy, t.h + 5, 'pole');
+    setV(t.cx, t.cy, t.h + 6, 'pole');
+    setV(t.cx, t.cy, t.h + 7, t.flag);
+  }
+
+  // 5) Central Grand Keep (x=9..16, y=8..13, z=3..15) — SYMMETRIC royal spire!
+  for (let x = 9; x <= 16; x++) {
+    for (let y = 8; y <= 13; y++) {
+      for (let z = 3; z <= 14; z++) {
+        const edge = x === 9 || x === 16 || y === 8 || y === 13;
+        if (!edge && z < 14) continue;
+        if ((x === 12 || x === 13) && y === 13 && z >= 3 && z <= 5) {
+          setV(x, y, z, 'wood_door');
+          continue;
+        }
+        const isWin =
+          ((z === 7 || z === 10 || z === 12) && (x === 10 || x === 15) && (y === 8 || y === 13)) ||
+          ((z === 8 || z === 11) && (y === 10 || y === 11) && (x === 9 || x === 16));
+        setV(x, y, z, isWin ? 'window' : (z === 14 ? 'stone_trim' : (hash(x, y, z) > 0.72 ? 'stone_light' : 'stone')));
+      }
+    }
+  }
+  // Keep roof & battlements
+  for (let x = 9; x <= 16; x++) {
+    for (let y = 8; y <= 13; y++) {
+      if ((x === 9 || x === 16 || y === 8 || y === 13) && (x + y) % 2 === 0) setV(x, y, 15, 'stone_trim');
+    }
+  }
+  for (let x = 10; x <= 15; x++) {
+    for (let y = 9; y <= 12; y++) setV(x, y, 15, 'roof_red');
+  }
+  // SYMMETRIC central royal spire (centered at x=12..13, y=10..11)
+  for (let x = 12; x <= 13; x++) {
+    for (let y = 10; y <= 11; y++) {
+      for (let z = 16; z <= 19; z++) setV(x, y, z, z === 18 ? 'window' : 'stone_light');
+      setV(x, y, 20, 'roof_blue');
+      setV(x, y, 21, 'roof_blue');
+    }
+  }
+  // Symmetric pinnacle peak (all 4 corners sloped evenly, pole at center!)
+  setV(12, 10, 22, 'roof_blue'); setV(13, 10, 22, 'roof_blue');
+  setV(12, 11, 22, 'roof_blue'); setV(13, 11, 22, 'roof_blue');
+  setV(12.5, 10.5, 23, 'pole'); // non-integer handled via draw overlay below
+  delV(12.5, 10.5, 23);
+
+  // Chimney on keep rear corner
+  setV(15, 8, 15, 'stone_dark'); setV(15, 8, 16, 'stone_dark'); setV(15, 8, 17, 'stone_trim');
+
+  // Courtyard market stalls & fountain
+  setV(10, 16, 3, 'wood_bridge'); setV(11, 16, 3, 'wood_bridge');
+  setV(10, 16, 4, 'stall_red'); setV(11, 16, 4, 'stall_white');
+  setV(15, 16, 3, 'wood_bridge'); setV(16, 16, 3, 'wood_bridge');
+  setV(15, 16, 4, 'stall_gold'); setV(16, 16, 4, 'stall_blue');
+  // Central fountain
+  for (let fx = 12; fx <= 13; fx++) for (let fy = 15; fy <= 16; fy++) setV(fx, fy, 3, 'water');
+  setV(11, 15, 3, 'stone_trim'); setV(14, 15, 3, 'stone_trim');
+  setV(11, 16, 3, 'stone_trim'); setV(14, 16, 3, 'stone_trim');
+  setV(12, 15, 4, 'stone_light');
+  setV(10, 14, 3, 'lantern'); setV(15, 14, 3, 'lantern');
+
+  // 6) Meadow Windmill (east terrace x=24, y=12..13, z=3..10) — animated sails drawn in 2D overlay!
+  for (let x = 23; x <= 24; x++) {
+    for (let y = 11; y <= 12; y++) {
+      for (let z = 3; z <= 8; z++) setV(x, y, z, z === 3 ? 'stone_dark' : 'stone_light');
+      setV(x, y, 9, 'roof_red');
+    }
+  }
+  setV(23, 11, 10, 'roof_red'); setV(24, 11, 10, 'roof_red');
+  setV(23, 12, 10, 'roof_red'); setV(24, 12, 10, 'roof_red');
+
+  // 7) Pine & Oak trees on outer grassy ring
+  function addTree(tx, ty, h = 3, pine = false) {
+    if (!hasV(tx, ty, 0)) return;
+    for (let z = 3; z < 3 + h; z++) setV(tx, ty, z, 'trunk');
+    const top = 2 + h;
+    if (pine) {
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) setV(tx + dx, ty + dy, top, 'pine');
+      setV(tx, ty, top + 1, 'pine_light'); setV(tx + 1, ty, top + 1, 'pine'); setV(tx - 1, ty, top + 1, 'pine');
+      setV(tx, ty + 1, top + 1, 'pine'); setV(tx, ty - 1, top + 1, 'pine');
+      setV(tx, ty, top + 2, 'pine_light'); setV(tx, ty, top + 3, 'pine_light');
+    } else {
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        setV(tx + dx, ty + dy, top, 'leaves');
+        if (Math.abs(dx) + Math.abs(dy) <= 1) setV(tx + dx, ty + dy, top + 1, 'leaves_light');
+      }
+      setV(tx, ty, top + 2, 'leaves_light');
+    }
+  }
+  [[1,1,2,true],[2,21,2,false],[1,17,3,true],[23,2,3,true],[24,7,2,false],[24,18,3,true],[22,22,2,false],[4,24,2,true],[17,24,2,false],[2,8,2,false]].forEach(([x,y,h,p]) => addTree(x,y,h,p));
+
+  const PAL = {
+    rock:        ['#6b7280', '#4b5563', '#374151'],
+    rock_dark:   ['#4b5563', '#374151', '#1f2937'],
+    crystal:     ['#67e8f9', '#22d3ee', '#0891b2'],
+    vine:        ['#4ade80', '#22c55e', '#15803d'],
+    dirt:        ['#8d6e4c', '#6e5236', '#563f28'],
+    grass:       ['#65a84f', '#4a8038', '#3a662b'],
+    grass_alt:   ['#589844', '#407131', '#315824'],
+    cobble:      ['#c2beb3', '#a29e94', '#868279'],
+    cobble_alt:  ['#b2aea2', '#949085', '#78746a'],
+    path:        ['#dcc8a2', '#b9a580', '#9c8966'],
+    water:       ['#3898cf', '#2576a8', '#1c5a82'],
+    waterfall:   ['#7dd3fc', '#38bdf8', '#0284c7'],
+    wood_bridge: ['#9c6b3f', '#7a512c', '#5e3d1f'],
+    wood_door:   ['#6b4226', '#52301a', '#3d2211'],
+    stone:       ['#d4d9de', '#b2b9c0', '#919aa3'],
+    stone_light: ['#e6eaee', '#c7ced5', '#a6afb8'],
+    stone_dark:  ['#9aa3ad', '#7b848e', '#5f6770'],
+    stone_trim:  ['#ede7da', '#cdc4b5', '#aca394'],
+    roof_blue:   ['#3e6896', '#2b4f75', '#1d3754'],
+    roof_red:    ['#be423c', '#952f2b', '#752320'],
+    stall_red:   ['#dc2626', '#b91c1c', '#991b1b'],
+    stall_white: ['#f8fafc', '#e2e8f0', '#cbd5e1'],
+    stall_gold:  ['#f59e0b', '#d97706', '#b45309'],
+    stall_blue:  ['#2563eb', '#1d4ed8', '#1e3a8a'],
+    trunk:       ['#7b5333', '#5f3d23', '#4a2e19'],
+    leaves:      ['#3d8346', '#2d6535', '#214d28'],
+    leaves_light:['#57a354', '#40803f', '#2f602f'],
+    pine:        ['#26664b', '#1b4d38', '#133829'],
+    pine_light:  ['#37825f', '#276347', '#1c4a35'],
+    window:      ['#2d3b4e', '#1f2b3c', '#162030'],
+    lantern:     ['#fde047', '#f59e0b', '#d97706'],
+    pole:        ['#8d6e4c', '#6e5236', '#563f28'],
+    flag_red:    ['#c81e2b', '#a31722', '#82111a'],
+    flag_gold:   ['#f59e0b', '#d97706', '#b45309'],
+  };
+
+  // Dynamic entities: patrolling mini villagers, chimney smoke, waterfall mist, fireflies, rain/snow
+  const villagers = [
+    { path: [[8,15],[17,15]], p: 0.1, dir: 1, spd: 0.18, robe: '#c81e2b' },
+    { path: [[12,17],[12,19]], p: 0.4, dir: 1, spd: 0.25, robe: '#2563eb' },
+    { path: [[16,13],[16,17]], p: 0.7, dir: -1, spd: 0.16, robe: '#f59e0b' },
+  ];
+  const smoke = [];
+  const mist = [];
+  const weatherDrops = Array.from({ length: 120 }, (_, i) => ({
+    x: (i * 97) % 1400, y: (i * 53) % 800, s: 0.7 + (i % 4) * 0.25, p: i * 0.6,
+  }));
+  const fireflies = Array.from({ length: 24 }, (_, i) => ({
+    x: 4 + ((i * 7) % 18), y: 4 + ((i * 11) % 18), z: 3.5 + (i % 4) * 1.4, p: i * 1.3,
+  }));
+  const stars = Array.from({ length: 90 }, (_, i) => ({
+    x: ((i * 7919) % 1000) / 1000, y: ((i * 4211) % 580) / 1000, r: (i % 3 === 0 ? 1.8 : 1.0), p: i * 0.8,
+  }));
+
+  let rotStep = 0, mode = 'day', weather = 'clear', zoom = 0.92, t = 0;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Offscreen crescent moon canvas (halo drawn underneath a separate masked crescent so halo is NEVER punched out!)
+  const moonCanvas = document.createElement('canvas');
+  moonCanvas.width = 180; moonCanvas.height = 180;
+  const mctx = moonCanvas.getContext('2d');
+  const mg = mctx.createRadialGradient(90, 90, 22, 90, 90, 88);
+  mg.addColorStop(0, 'rgba(254,243,199,0.42)');
+  mg.addColorStop(0.45, 'rgba(254,243,199,0.16)');
+  mg.addColorStop(1, 'rgba(254,243,199,0)');
+  mctx.fillStyle = mg;
+  mctx.beginPath(); mctx.arc(90, 90, 88, 0, Math.PI * 2); mctx.fill();
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = 100; cCanvas.height = 100;
+  const cctx = cCanvas.getContext('2d');
+  cctx.beginPath(); cctx.arc(50, 50, 32, 0, Math.PI * 2); cctx.fillStyle = '#fef3c7'; cctx.fill();
+  cctx.globalCompositeOperation = 'destination-out';
+  cctx.beginPath(); cctx.arc(64, 41, 27, 0, Math.PI * 2); cctx.fill();
+  mctx.drawImage(cCanvas, 40, 40);
+
+  function rotCoord(x, y, step) {
+    const m = N - 1;
+    if (step === 0) return [x, y];
+    if (step === 1) return [y, m - x];
+    if (step === 2) return [m - x, m - y];
+    return [m - y, x];
+  }
+  function hexMul(hex, fr, fg, fb, ar = 0, ag = 0, ab = 0) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = Math.max(0, Math.min(255, Math.round(((n >> 16) & 255) * fr + ar)));
+    const g = Math.max(0, Math.min(255, Math.round(((n >> 8) & 255) * fg + ag)));
+    const b = Math.max(0, Math.min(255, Math.round((n & 255) * fb + ab)));
+    return `rgb(${r},${g},${b})`;
+  }
+  function shade(base, type, faceIdx) {
+    if (type === 'window') {
+      if (mode === 'night') return faceIdx === 0 ? '#fde047' : '#fbbf24';
+      if (mode === 'sunset') return '#fcd34d';
+      if (mode === 'dawn') return '#fbbf24';
+      return faceIdx === 0 ? '#3b4f6b' : '#253347';
+    }
+    if (type === 'lantern') return mode === 'day' ? base : '#fff3a1';
+    if (type === 'crystal') return mode === 'night' ? '#67e8f9' : base;
+    if (mode === 'dawn') return hexMul(base, 0.96, 0.90, 0.95, 10, 4, 8);
+    if (mode === 'sunset') return hexMul(base, 1.08, 0.82, 0.70, 14, 4, 0);
+    if (mode === 'night') return hexMul(base, 0.36, 0.44, 0.66, 0, 2, 14);
+    return base;
+  }
+
+  // Clean multi-puff cloud helper (separate beginPath per ellipse — ZERO winding seam!)
+  function drawCloud(cx, cy, s, color) {
+    ctx.fillStyle = color;
+    const drawPuff = (ox, oy, rx, ry) => {
+      ctx.beginPath();
+      ctx.ellipse(cx + ox * s, cy + oy * s, rx * s, ry * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawPuff(0, 0, 52, 16);
+    drawPuff(-28, -4, 30, 14);
+    drawPuff(26, -8, 36, 17);
+    drawPuff(4, -14, 28, 14);
+  }
+
+  function drawSky(w, h) {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    if (mode === 'day') {
+      grad.addColorStop(0, '#5aa4da'); grad.addColorStop(0.55, '#b6dcf2'); grad.addColorStop(1, '#eaf3f8');
+    } else if (mode === 'dawn') {
+      grad.addColorStop(0, '#445082'); grad.addColorStop(0.5, '#b584a4'); grad.addColorStop(1, '#f9d4b4');
+    } else if (mode === 'sunset') {
+      grad.addColorStop(0, '#2a2757'); grad.addColorStop(0.45, '#8c445c'); grad.addColorStop(0.82, '#e88b55'); grad.addColorStop(1, '#f8ca82');
+    } else {
+      grad.addColorStop(0, '#050914'); grad.addColorStop(0.55, '#0f1830'); grad.addColorStop(1, '#1a294d');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    if (mode === 'night') {
+      for (const s of stars) {
+        const tw = 0.45 + 0.55 * Math.sin(t * 2.2 + s.p);
+        ctx.fillStyle = `rgba(241,245,249,${tw.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.drawImage(moonCanvas, w * 0.80 - 90, h * 0.20 - 90);
+    } else if (mode === 'sunset' || mode === 'dawn') {
+      const sx = w * 0.78, sy = h * (mode === 'dawn' ? 0.52 : 0.36);
+      const sg = ctx.createRadialGradient(sx, sy, 20, sx, sy, 120);
+      sg.addColorStop(0, 'rgba(255,243,199,0.92)');
+      sg.addColorStop(0.32, 'rgba(255,204,112,0.42)');
+      sg.addColorStop(1, 'rgba(255,204,112,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(sx, sy, 120, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff5cc';
+      ctx.beginPath(); ctx.arc(sx, sy, 36, 0, Math.PI * 2); ctx.fill();
+    } else {
+      const cc = 'rgba(255,255,255,0.78)';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((w * (0.14 + i * 0.27) + t * (8 + i * 2.2)) % (w + 260)) - 130;
+        drawCloud(cx, h * (0.14 + (i % 2) * 0.08), 0.9 + (i % 2) * 0.25, cc);
+      }
+    }
+  }
+
+  function updateParticles() {
+    if (Math.random() < 0.28) {
+      smoke.push({ x: 15, y: 8, z: 17.8, age: 0, life: 3.2, drift: (Math.random() - 0.5) * 0.35 });
+    }
+    for (let i = smoke.length - 1; i >= 0; i--) {
+      const s = smoke[i]; s.age += 1 / 60; s.z += 0.036; s.x += 0.014 + s.drift * 0.01;
+      if (s.age >= s.life) smoke.splice(i, 1);
+    }
+    if (Math.random() < 0.45) {
+      mist.push({ x: 11 + Math.random() * 2.4, y: 25.1, z: -7.5, age: 0, life: 2.0, vx: (Math.random() - 0.5) * 0.03 });
+    }
+    for (let i = mist.length - 1; i >= 0; i--) {
+      const m = mist[i]; m.age += 1 / 60; m.z += 0.02; m.x += m.vx; m.y += 0.02;
+      if (m.age >= m.life) mist.splice(i, 1);
+    }
+    for (const v of villagers) {
+      v.p += v.dir * v.spd * (1 / 60);
+      if (v.p > 1) { v.p = 1; v.dir = -1; }
+      if (v.p < 0) { v.p = 0; v.dir = 1; }
+    }
+  }
+
+  function draw() {
+    const w = window.innerWidth, h = window.innerHeight;
+    drawSky(w, h);
+
+    const tileW = 20 * zoom;
+    const tileH = 10 * zoom;
+    const cubeH = 11.4 * zoom;
+    const originX = w * 0.5;
+    const originY = h * 0.34;
+    const hw = tileW / 2, hh = tileH / 2;
+
+    const list = [];
+    for (const v of voxels.values()) {
+      const [rx, ry] = rotCoord(v.x, v.y, rotStep);
+      list.push({ ...v, rx, ry });
+    }
+    list.sort((a, b) => (a.rx + a.ry) - (b.rx + b.ry) || a.z - b.z);
+
+    // Subtle helper to test if a face is occluded in rotated coords
+    const isOcc = (x, y, z) => hasV(x, y, z);
+
+    for (const v of list) {
+      const sx = originX + (v.rx - v.ry) * hw;
+      const waterWave = v.type === 'water' ? Math.sin(t * 2.8 + v.x * 0.7 + v.y * 0.5) * 1.4 * zoom : 0;
+      const fallShift = v.type === 'waterfall' ? Math.sin(t * 7 + v.z * 0.9) * 1.1 * zoom : 0;
+      const sy = originY + (v.rx + v.ry) * hh - v.z * cubeH + waterWave + fallShift;
+
+      if (v.type === 'pole') {
+        ctx.strokeStyle = '#6b4c32'; ctx.lineWidth = Math.max(2, 2.2 * zoom);
+        ctx.beginPath(); ctx.moveTo(sx, sy + cubeH * 0.6); ctx.lineTo(sx, sy - cubeH * 0.8); ctx.stroke();
+        continue;
+      }
+      if (v.type === 'flag_red' || v.type === 'flag_gold') {
+        const wave = Math.sin(t * 4.8 + v.x + v.y) * 2.4 * zoom;
+        ctx.fillStyle = shade(PAL[v.type][0], v.type, 0);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - cubeH * 0.45);
+        ctx.lineTo(sx + tileW * 0.76, sy - cubeH * 0.1 + wave);
+        ctx.lineTo(sx, sy + cubeH * 0.32);
+        ctx.closePath(); ctx.fill();
+        continue;
+      }
+
+      const pal = PAL[v.type] || PAL.stone;
+      const ch = v.type === 'water' ? cubeH * 0.62 : (v.type === 'vine' ? cubeH * 0.92 : cubeH);
+      const shrink = v.type === 'vine' ? 0.42 : 1.0;
+
+      // Top face
+      ctx.fillStyle = shade(pal[0], v.type, 0);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - hh * shrink);
+      ctx.lineTo(sx + hw * shrink, sy);
+      ctx.lineTo(sx, sy + hh * shrink);
+      ctx.lineTo(sx - hw * shrink, sy);
+      ctx.closePath(); ctx.fill();
+
+      // Water / Waterfall specular shimmer
+      if (v.type === 'water' && Math.sin(t * 3 + v.x * 1.9 + v.y * 2.3) > 0.74) {
+        ctx.fillStyle = 'rgba(224,242,254,0.5)';
+        ctx.beginPath(); ctx.ellipse(sx, sy, hw * 0.36, hh * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      if (v.type === 'waterfall') {
+        ctx.fillStyle = `rgba(224,242,254,${(0.3 + 0.35 * Math.sin(t * 8 + v.z)).toFixed(2)})`;
+        ctx.fillRect(sx - hw * 0.25, sy, hw * 0.5, ch * 0.6);
+      }
+
+      // Left face
+      ctx.fillStyle = shade(pal[1], v.type, 1);
+      ctx.beginPath();
+      ctx.moveTo(sx - hw * shrink, sy);
+      ctx.lineTo(sx, sy + hh * shrink);
+      ctx.lineTo(sx, sy + hh * shrink + ch);
+      ctx.lineTo(sx - hw * shrink, sy + ch);
+      ctx.closePath(); ctx.fill();
+
+      // Right face
+      ctx.fillStyle = shade(pal[2], v.type, 2);
+      ctx.beginPath();
+      ctx.moveTo(sx + hw * shrink, sy);
+      ctx.lineTo(sx, sy + hh * shrink);
+      ctx.lineTo(sx, sy + hh * shrink + ch);
+      ctx.lineTo(sx + hw * shrink, sy + ch);
+      ctx.closePath(); ctx.fill();
+
+      // OCCLUSION-SAFE LOCAL LANTERN/WINDOW GLOW (drawn IN painter order, never bleeding through front stone!)
+      if ((mode === 'night' || mode === 'sunset') && (v.type === 'lantern' || v.type === 'crystal')) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const gr = (v.type === 'lantern' ? 28 : 22) * zoom;
+        const rg = ctx.createRadialGradient(sx, sy, 1, sx, sy, gr);
+        rg.addColorStop(0, v.type === 'crystal' ? 'rgba(34,211,238,0.45)' : 'rgba(255,214,102,0.52)');
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(sx, sy, gr, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      void isOcc;
+    }
+
+    // Royal Keep Center Pinnacle Pole & Gold Royal Banner
+    {
+      const [rx, ry] = rotCoord(12.5, 10.5, rotStep);
+      const px = originX + (rx - ry) * hw;
+      const py = originY + (rx + ry) * hh - 23 * cubeH;
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = Math.max(2, 2.6 * zoom);
+      ctx.beginPath(); ctx.moveTo(px, py + cubeH * 1.4); ctx.lineTo(px, py - cubeH * 2.1); ctx.stroke();
+      const wave = Math.sin(t * 4.5) * 3 * zoom;
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(px, py - cubeH * 2.0);
+      ctx.lineTo(px + tileW * 1.0, py - cubeH * 1.3 + wave);
+      ctx.lineTo(px, py - cubeH * 0.7);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // Animated Windmill Sails (east meadow terrace x=23.5, y=11.5, z=8.2)
+    {
+      const [rx, ry] = rotCoord(23.5, 11.5, rotStep);
+      const wx = originX + (rx - ry) * hw + hw * 0.45;
+      const wy = originY + (rx + ry) * hh - 8.2 * cubeH;
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.rotate(t * 0.85);
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.strokeStyle = mode === 'night' ? '#4b3b2c' : '#5c3c24';
+        ctx.lineWidth = Math.max(2, 2.6 * zoom);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -40 * zoom); ctx.stroke();
+        ctx.fillStyle = mode === 'night' ? '#94a3b8' : '#f1ebe0';
+        ctx.fillRect(2 * zoom, -38 * zoom, 10 * zoom, 26 * zoom);
+      }
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath(); ctx.arc(0, 0, 4 * zoom, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Bobbing wooden rowboat floating in open west moat water (x=3.8, y=18.2)
+    {
+      const [rx, ry] = rotCoord(3.8, 18.2, rotStep);
+      const bx = originX + (rx - ry) * hw;
+      const by = originY + (rx + ry) * hh - 1.5 * cubeH + Math.sin(t * 2.4) * 1.8 * zoom;
+      ctx.fillStyle = mode === 'night' ? '#3d281b' : '#7a4b2a';
+      ctx.beginPath();
+      ctx.ellipse(bx, by, 14 * zoom, 7 * zoom, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#b07b4a';
+      ctx.fillRect(bx - 6 * zoom, by - 3 * zoom, 12 * zoom, 3 * zoom);
+    }
+
+    // Patrolling mini voxel villagers in courtyard
+    for (const v of villagers) {
+      const vx = v.path[0][0] + (v.path[1][0] - v.path[0][0]) * v.p;
+      const vy = v.path[0][1] + (v.path[1][1] - v.path[0][1]) * v.p;
+      const [rx, ry] = rotCoord(vx, vy, rotStep);
+      const px = originX + (rx - ry) * hw;
+      const py = originY + (rx + ry) * hh - 3.0 * cubeH - Math.abs(Math.sin(t * 8 + v.p * 6)) * 2 * zoom;
+      ctx.fillStyle = v.robe;
+      ctx.fillRect(px - 3.5 * zoom, py - 8 * zoom, 7 * zoom, 8 * zoom);
+      ctx.fillStyle = '#fde6c4';
+      ctx.beginPath(); ctx.arc(px, py - 10.5 * zoom, 3.2 * zoom, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Soft radial volumetric smoke puffs (no hard coin edges!)
+    for (const s of smoke) {
+      const [rx, ry] = rotCoord(s.x, s.y, rotStep);
+      const px = originX + (rx - ry) * hw;
+      const py = originY + (rx + ry) * hh - s.z * cubeH;
+      const p = s.age / s.life;
+      const rad = (7 + p * 18) * zoom;
+      const alpha = (1 - p) * (mode === 'night' ? 0.18 : 0.34);
+      const rg = ctx.createRadialGradient(px, py, 1, px, py, rad);
+      rg.addColorStop(0, `rgba(226,232,240,${alpha.toFixed(3)})`);
+      rg.addColorStop(1, 'rgba(226,232,240,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Waterfall bottom mist spray
+    for (const m of mist) {
+      const [rx, ry] = rotCoord(m.x, m.y, rotStep);
+      const px = originX + (rx - ry) * hw;
+      const py = originY + (rx + ry) * hh - m.z * cubeH;
+      const p = m.age / m.life;
+      const rad = (8 + p * 16) * zoom;
+      const rg = ctx.createRadialGradient(px, py, 1, px, py, rad);
+      rg.addColorStop(0, `rgba(224,242,254,${((1 - p) * 0.38).toFixed(3)})`);
+      rg.addColorStop(1, 'rgba(224,242,254,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Fireflies in sunset & night
+    if (mode === 'night' || mode === 'sunset') {
+      for (const f of fireflies) {
+        const [rx, ry] = rotCoord(f.x + Math.sin(t + f.p) * 0.6, f.y + Math.cos(t * 0.8 + f.p) * 0.6, rotStep);
+        const px = originX + (rx - ry) * hw;
+        const py = originY + (rx + ry) * hh - (f.z + Math.sin(t * 1.6 + f.p) * 0.5) * cubeH;
+        const a = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.5 + f.p));
+        ctx.fillStyle = `rgba(253,224,71,${a.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(px, py, 2.2 * zoom, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Weather particles (Rain / Snow)
+    if (weather === 'rain') {
+      ctx.strokeStyle = mode === 'night' ? 'rgba(148,163,184,0.45)' : 'rgba(226,232,240,0.55)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (const d of weatherDrops) {
+        const x = ((d.x - t * 140 * d.s) % w + w) % w;
+        const y = ((d.y + t * 520 * d.s) % h + h) % h;
+        ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 18);
+      }
+      ctx.stroke();
+    } else if (weather === 'snow') {
+      ctx.fillStyle = 'rgba(248,250,252,0.82)';
+      for (const d of weatherDrops) {
+        const x = ((d.x + Math.sin(t * 1.5 + d.p) * 28) % w + w) % w;
+        const y = ((d.y + t * 55 * d.s) % h + h) % h;
+        ctx.beginPath(); ctx.arc(x, y, 2.1 * d.s, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    const dirs = ['0° (SE)', '90° (SW)', '180° (NW)', '270° (NE)'];
+    const labels = { dawn: 'Dawn', day: 'Day', sunset: 'Sunset', night: 'Night' };
+    const wlabels = { clear: 'Clear', rain: 'Rain', snow: 'Snow' };
+    document.getElementById('telemetry').innerHTML =
+      `Voxels: <b>${voxels.size.toLocaleString()}</b><br/>` +
+      `Angle: ${dirs[rotStep]} · ${labels[mode]}<br/>` +
+      `Weather: ${wlabels[weather]}`;
+  }
+
+  function setMode(m) {
+    mode = m;
+    ['dawn', 'day', 'sunset', 'night'].forEach((k) => document.getElementById(`m-${k}`).classList.toggle('active', k === m));
+  }
+  function setWeather(wt) {
+    weather = wt;
+    ['clear', 'rain', 'snow'].forEach((k) => document.getElementById(`w-${k}`).classList.toggle('active-cyan', k === wt));
+  }
+
+  document.getElementById('rot-l').addEventListener('click', () => { rotStep = (rotStep + 3) % 4; });
+  document.getElementById('rot-r').addEventListener('click', () => { rotStep = (rotStep + 1) % 4; });
+  ['dawn', 'day', 'sunset', 'night'].forEach((k) => document.getElementById(`m-${k}`).addEventListener('click', () => setMode(k)));
+  ['clear', 'rain', 'snow'].forEach((k) => document.getElementById(`w-${k}`).addEventListener('click', () => setWeather(k)));
+  document.getElementById('z-in').addEventListener('click', () => { zoom = Math.min(1.45, zoom + 0.12); });
+  document.getElementById('z-out').addEventListener('click', () => { zoom = Math.max(0.6, zoom - 0.12); });
+
+  let dragX = null;
+  canvas.addEventListener('pointerdown', (e) => { dragX = e.clientX; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (dragX === null) return;
+    if (e.clientX - dragX > 60) rotStep = (rotStep + 1) % 4;
+    else if (e.clientX - dragX < -60) rotStep = (rotStep + 3) % 4;
+    dragX = null;
+  });
+
+  window.__deluxeAction = (o = {}) => {
+    if (typeof o.rot === 'number') rotStep = ((o.rot % 4) + 4) % 4;
+    if (o.mode) setMode(o.mode);
+    if (o.weather) setWeather(o.weather);
+    if (typeof o.zoom === 'number') zoom = o.zoom;
+  };
+  window.__advance = (frames) => {
+    for (let i = 0; i < frames; i++) { t += 1 / 60; updateParticles(); }
+    draw();
+    return { voxels: voxels.size, rotStep, mode, weather };
+  };
+
+  draw();
+  function loop() { t += 1 / 60; updateParticles(); draw(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

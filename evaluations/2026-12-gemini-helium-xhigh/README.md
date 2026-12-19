@@ -7,6 +7,7 @@
 ## 快速入口
 
 - 完整实测文章：[article/gemini-helium-xhigh-review.md](article/gemini-helium-xhigh-review.md)
+- 独立顶配交互版作品集（4 个不省代码量的零 CDN 单页作品 + 4 段独立高清 MP4）：[deluxe/README.md](deluxe/README.md)
 - 实拍演示视频（MP4）：[videos/gemini_helium_demo_reel.mp4](videos/gemini_helium_demo_reel.mp4)（32s 总览合集，1.2 MB）
 - 原始运行日志与 JSON 报告：[logs/](logs/)
 - 无头 Chrome 2× 原始截图：[screenshots/](screenshots/)（文章内自包含副本与动态 GIF 预览位于 [article/assets/](article/assets/)）

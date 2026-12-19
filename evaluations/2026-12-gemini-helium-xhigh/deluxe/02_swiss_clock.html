@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>瑞士精密机械时计 · Horology Showcase Deluxe</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+    background: radial-gradient(circle at 38% 35%, #232a38 0%, #101520 65%, #070a12 100%);
+    color: #f1f5f9;
+    transition: background 0.45s ease;
+  }
+  body.lume {
+    background: radial-gradient(circle at 50% 45%, #0a1721 0%, #03070b 75%, #010204 100%);
+  }
+  .layout {
+    width: 100vw;
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    align-items: center;
+    gap: 20px;
+    padding: 28px 40px 76px;
+  }
+  .watch-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    position: relative;
+  }
+  svg#watch {
+    width: min(560px, 78vh);
+    height: min(560px, 78vh);
+    filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.55));
+    transition: filter 0.35s ease;
+  }
+  body.lume svg#watch {
+    filter: drop-shadow(0 0 42px rgba(34, 211, 238, 0.16));
+  }
+  .sidebar {
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #fbbf24;
+    text-transform: uppercase;
+  }
+  .kicker .dot { width: 6px; height: 6px; border-radius: 50%; background: #c81e2b; }
+  .sidebar h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; margin-top: 2px; }
+  .sub { font-size: 12px; color: #94a3b8; font-family: "SF Mono", Menlo, monospace; margin-top: 2px; }
+  .readout {
+    background: rgba(7, 12, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-family: "SF Mono", Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .readout .big { font-size: 28px; font-weight: 700; letter-spacing: 0.06em; color: #f8fafc; }
+  .readout .chrono { font-size: 13px; color: #38bdf8; margin-top: 4px; }
+  .kv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .kv {
+    background: rgba(7, 12, 24, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-family: "SF Mono", Menlo, monospace;
+  }
+  .kv .k { font-size: 9.5px; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; }
+  .kv .v { font-size: 13.5px; font-weight: 700; color: #e2e8f0; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kv .v.gold { color: #fbbf24; }
+  .spec-list {
+    font-size: 11.5px;
+    color: #94a3b8;
+    line-height: 1.65;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding-top: 10px;
+  }
+  .hud-bottom {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(11, 18, 32, 0.78);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 6px 10px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+  }
+  .sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.16); margin: 0 4px; }
+  button {
+    border: none;
+    background: transparent;
+    color: #e2e8f0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  button:hover { background: rgba(255, 255, 255, 0.12); }
+  button.active { background: #c81e2b; color: #fff; }
+  button.active-cyan { background: #06b6d4; color: #082f49; }
+  button.active-gold { background: #f59e0b; color: #0f172a; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="watch-stage">
+    <svg id="watch" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="caseSteel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#e2e8f0"/>
+          <stop offset="22%" stop-color="#94a3b8"/>
+          <stop offset="50%" stop-color="#f8fafc"/>
+          <stop offset="76%" stop-color="#475569"/>
+          <stop offset="100%" stop-color="#cbd5e1"/>
+        </linearGradient>
+        <linearGradient id="bezelRing" x1="0" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stop-color="#1e293b"/>
+          <stop offset="48%" stop-color="#0f172a"/>
+          <stop offset="100%" stop-color="#334155"/>
+        </linearGradient>
+        <radialGradient id="dialSunburst" cx="46%" cy="38%" r="65%">
+          <stop id="dStop0" offset="0%" stop-color="#faf8f3"/>
+          <stop id="dStop1" offset="72%" stop-color="#ece7dc"/>
+          <stop id="dStop2" offset="100%" stop-color="#d8d0c1"/>
+        </radialGradient>
+        <radialGradient id="dialDark" cx="46%" cy="38%" r="65%">
+          <stop offset="0%" stop-color="#182230"/>
+          <stop offset="75%" stop-color="#0d1420"/>
+          <stop offset="100%" stop-color="#060a10"/>
+        </radialGradient>
+        <linearGradient id="strapGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#2c1810"/>
+          <stop offset="25%" stop-color="#522c1b"/>
+          <stop offset="50%" stop-color="#613621"/>
+          <stop offset="75%" stop-color="#4a2717"/>
+          <stop offset="100%" stop-color="#26140d"/>
+        </linearGradient>
+        <linearGradient id="goldBridge" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fde68a"/>
+          <stop offset="45%" stop-color="#d97706"/>
+          <stop offset="100%" stop-color="#92400e"/>
+        </linearGradient>
+        <pattern id="genevaStripes" width="22" height="22" patternUnits="userSpaceOnUse">
+          <rect width="22" height="22" fill="#cbd5e1"/>
+          <rect width="11" height="22" fill="#e2e8f0" opacity="0.65"/>
+          <line x1="11" y1="0" x2="11" y2="22" stroke="#94a3b8" stroke-width="0.6" opacity="0.6"/>
+        </pattern>
+        <filter id="softShadow" x="-25%" y="-25%" width="150%" height="150%">
+          <feDropShadow dx="1.5" dy="3.5" stdDeviation="2.6" flood-color="#020617" flood-opacity="0.34"/>
+        </filter>
+        <filter id="lumeGlow" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="3.2" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <clipPath id="openHeartClip">
+          <circle cx="300" cy="402" r="46"/>
+        </clipPath>
+        <clipPath id="glassClip">
+          <circle cx="300" cy="300" r="204"/>
+        </clipPath>
+        <clipPath id="casebackClip">
+          <circle cx="300" cy="300" r="196"/>
+        </clipPath>
+      </defs>
+
+      <!-- Stitched leather strap (top & bottom) -->
+      <g id="strap">
+        <path d="M214,0 L386,0 L378,124 L222,124 Z" fill="url(#strapGrad)" stroke="#1e0f08" stroke-width="2"/>
+        <path d="M222,476 L378,476 L386,600 L214,600 Z" fill="url(#strapGrad)" stroke="#1e0f08" stroke-width="2"/>
+        <!-- Cream saddle stitching -->
+        <line x1="227" y1="8" x2="233" y2="112" stroke="#e7dcc5" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.72"/>
+        <line x1="373" y1="8" x2="367" y2="112" stroke="#e7dcc5" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.72"/>
+        <line x1="233" y1="488" x2="227" y2="592" stroke="#e7dcc5" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.72"/>
+        <line x1="367" y1="488" x2="373" y2="592" stroke="#e7dcc5" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.72"/>
+      </g>
+
+      <!-- Brushed steel lugs -->
+      <path d="M192,162 Q204,104 226,98 L244,132 L212,188 Z" fill="url(#caseSteel)" stroke="#334155" stroke-width="1.5"/>
+      <path d="M408,162 Q396,104 374,98 L356,132 L388,188 Z" fill="url(#caseSteel)" stroke="#334155" stroke-width="1.5"/>
+      <path d="M192,438 Q204,496 226,502 L244,468 L212,412 Z" fill="url(#caseSteel)" stroke="#334155" stroke-width="1.5"/>
+      <path d="M408,438 Q396,496 374,502 L356,468 L388,412 Z" fill="url(#caseSteel)" stroke="#334155" stroke-width="1.5"/>
+
+      <!-- Knurled Crown & Chronograph Pushers -->
+      <g id="pushers">
+        <!-- 2 o'clock Start/Stop pusher -->
+        <g transform="translate(502,185) rotate(-30)" style="cursor:pointer" id="pusherStart">
+          <rect x="-6" y="-12" width="18" height="24" rx="4" fill="url(#caseSteel)" stroke="#334155" stroke-width="1.5"/>
+          <rect x="10" y="-15" width="9" height="30" rx="3" fill="#c81e2b" stroke="#7f1d1d" stroke-width="1.2"/>
+        </g>
+        <!-- 4 o'clock Reset pusher -->
+        <g transform="translate(502,415) rotate(30)" style="cursor:pointer" id="pusherReset">
+          <rect x="-6" y="-12" width="18" height="24" rx="4" fill="url(#caseSteel)" stroke="#334155" stroke-width="1.5"/>
+          <rect x="10" y="-15" width="9" height="30" rx="3" fill="url(#caseSteel)" stroke="#334155" stroke-width="1.2"/>
+        </g>
+        <!-- Main winding crown at 3 o'clock -->
+        <g transform="translate(526,300)">
+          <rect x="-4" y="-22" width="22" height="44" rx="5" fill="url(#caseSteel)" stroke="#334155" stroke-width="1.5"/>
+          <g stroke="#475569" stroke-width="1.3">
+            <line x1="0" y1="-16" x2="15" y2="-16"/><line x1="0" y1="-10" x2="15" y2="-10"/>
+            <line x1="0" y1="-4" x2="15" y2="-4"/><line x1="0" y1="2" x2="15" y2="2"/>
+            <line x1="0" y1="8" x2="15" y2="8"/><line x1="0" y1="14" x2="15" y2="14"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- Outer Steel Case & Tachymeter Bezel -->
+      <circle cx="300" cy="300" r="232" fill="url(#caseSteel)" stroke="#1e293b" stroke-width="2"/>
+      <circle cx="300" cy="300" r="218" fill="url(#bezelRing)" stroke="#475569" stroke-width="1.5"/>
+      <g id="tachyScale"></g>
+
+      <!-- ==================== FRONT DIAL VIEW ==================== -->
+      <g id="frontDialGroup">
+        <circle id="dialBg" cx="300" cy="300" r="196" fill="url(#dialSunburst)" stroke="#94a3b8" stroke-width="1.5"/>
+        <!-- Subtle guilloché concentric engraving -->
+        <g id="guilloche" opacity="0.26"></g>
+
+        <!-- Chapter ring & applied indices -->
+        <g id="dialTicks"></g>
+        <g id="dialNumerals"></g>
+
+        <!-- Brand & certification signature -->
+        <text id="brandMain" x="300" y="198" text-anchor="middle" font-size="14" font-weight="800" letter-spacing="4.2" fill="#0f172a">HELIUM</text>
+        <text id="brandSub" x="300" y="213" text-anchor="middle" font-size="8" font-weight="700" letter-spacing="2.4" fill="#64748b">CHRONOMÈTRE · 28,800 VPH</text>
+
+        <!-- 9 o'clock Sub-dial: Continuous Small Seconds -->
+        <g transform="translate(212, 300)">
+          <circle id="subSecBg" r="40" fill="#e5dfd2" fill-opacity="0.72" stroke="#94a3b8" stroke-width="1"/>
+          <g id="subSecTicks"></g>
+          <text x="0" y="21" text-anchor="middle" font-size="7" font-weight="700" letter-spacing="1.2" fill="#64748b">SEC</text>
+          <g id="subSecHand" transform="rotate(0)">
+            <line id="subSecLine" x1="0" y1="8" x2="0" y2="-33" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+            <circle r="3" fill="#0f172a"/>
+          </g>
+        </g>
+
+        <!-- 3 o'clock Sub-dial: Chronograph 30-Min Counter -->
+        <g transform="translate(388, 300)">
+          <circle id="subMinBg" r="40" fill="#e5dfd2" fill-opacity="0.72" stroke="#94a3b8" stroke-width="1"/>
+          <g id="subMinTicks"></g>
+          <text x="0" y="21" text-anchor="middle" font-size="7" font-weight="700" letter-spacing="1.2" fill="#64748b">MIN</text>
+          <g id="subMinHand" transform="rotate(0)">
+            <line x1="0" y1="8" x2="0" y2="-33" stroke="#c81e2b" stroke-width="2.1" stroke-linecap="round"/>
+            <circle r="3" fill="#c81e2b"/>
+          </g>
+        </g>
+
+        <!-- Date complication window at 4:30 -->
+        <g transform="translate(370, 370)">
+          <rect x="-15" y="-12" width="30" height="24" rx="3" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+          <text x="0" y="4.5" text-anchor="middle" font-family="SF Mono, Menlo, monospace" font-size="13" font-weight="800" fill="#0f172a">19</text>
+        </g>
+
+        <!-- 6 o'clock OPEN-HEART ESCAPEMENT APERTURE -->
+        <g>
+          <circle cx="300" cy="402" r="48" fill="#0f172a" stroke="#94a3b8" stroke-width="2.6"/>
+          <g clip-path="url(#openHeartClip)">
+            <circle cx="300" cy="402" r="46" fill="#111827"/>
+            <!-- Escapement wheel (ticks underneath) -->
+            <g id="frontEscapeWheel" transform="translate(324, 384)"></g>
+            <!-- Golden oscillating balance wheel -->
+            <g id="frontBalance" transform="translate(300, 404) rotate(0)">
+              <circle r="28" fill="none" stroke="url(#goldBridge)" stroke-width="4.2"/>
+              <line x1="-26" y1="0" x2="26" y2="0" stroke="#f59e0b" stroke-width="2.2"/>
+              <line x1="0" y1="-26" x2="0" y2="26" stroke="#f59e0b" stroke-width="2.2"/>
+              <circle r="13" fill="none" stroke="#93c5fd" stroke-width="0.9" opacity="0.75"/>
+              <circle r="9" fill="none" stroke="#93c5fd" stroke-width="0.9" opacity="0.75"/>
+              <circle r="5" fill="none" stroke="#93c5fd" stroke-width="0.9" opacity="0.75"/>
+            </g>
+            <!-- Steel balance bridge + ruby jewel -->
+            <path d="M250,404 L298,404" stroke="#e2e8f0" stroke-width="5.5" stroke-linecap="round"/>
+            <circle cx="300" cy="404" r="4.8" fill="#e11d48" stroke="#fda4af" stroke-width="1.2"/>
+            <circle cx="264" cy="404" r="3" fill="#2563eb"/>
+          </g>
+        </g>
+
+        <!-- Center Hands (sized so numerals never get covered!) -->
+        <g filter="url(#softShadow)">
+          <!-- Hour hand (ends at r=104, well inside numeral ring r=136) -->
+          <g id="hourHand" transform="rotate(0 300 300)">
+            <path d="M292,324 L295,204 L300,192 L305,204 L308,324 Z" fill="#111827" stroke="#475569" stroke-width="0.8"/>
+            <rect id="lumeHour" x="297.5" y="216" width="5" height="68" rx="2.5" fill="#f8fafc"/>
+          </g>
+          <!-- Minute hand (ends at r=146, reaching track without obscuring numerals at r=130? Wait numerals at 124, inner edge) -->
+          <g id="minuteHand" transform="rotate(0 300 300)">
+            <path d="M294,328 L296.5,148 L300,136 L303.5,148 L306,328 Z" fill="#1f2937" stroke="#475569" stroke-width="0.7"/>
+            <rect id="lumeMin" x="298" y="162" width="4" height="122" rx="2" fill="#f8fafc"/>
+          </g>
+          <!-- Center Chronograph Sweep Second Hand (clean lollipop tail, NO overlap on 6!) -->
+          <g id="secondHand" transform="rotate(0 300 300)">
+            <line x1="300" y1="354" x2="300" y2="122" stroke="#c81e2b" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="300" cy="340" r="6" fill="#c81e2b"/>
+            <circle id="lumeSec" cx="300" cy="144" r="4.8" fill="#fef3c7" stroke="#c81e2b" stroke-width="1.6"/>
+          </g>
+        </g>
+
+        <!-- Center pinion cap -->
+        <circle cx="300" cy="300" r="9.5" fill="#1e293b" stroke="#cbd5e1" stroke-width="1.6"/>
+        <circle cx="300" cy="300" r="3.6" fill="#c81e2b"/>
+      </g>
+
+      <!-- ==================== SAPPHIRE EXHIBITION CASEBACK VIEW ==================== -->
+      <g id="casebackGroup" opacity="0" pointer-events="none">
+        <g clip-path="url(#casebackClip)">
+          <circle cx="300" cy="300" r="196" fill="#1e293b"/>
+          <!-- Mainplate circular graining -->
+          <circle cx="300" cy="300" r="184" fill="url(#genevaStripes)" stroke="#64748b" stroke-width="2"/>
+          <!-- Gear train peeks -->
+          <g id="backGear1" transform="translate(226, 250)"></g>
+          <g id="backGear2" transform="translate(372, 240)"></g>
+          <!-- Mainspring barrel -->
+          <circle cx="298" cy="196" r="52" fill="#e2e8f0" stroke="#475569" stroke-width="3"/>
+          <circle cx="298" cy="196" r="40" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+          <circle cx="298" cy="196" r="8" fill="#e11d48"/>
+          <!-- Engraved curved bridge -->
+          <path d="M138,248 Q220,275 292,292 Q368,266 462,248 L462,330 Q300,378 138,330 Z" fill="url(#genevaStripes)" stroke="#475569" stroke-width="2" opacity="0.92"/>
+          <text x="220" y="294" text-anchor="middle" font-size="11" font-weight="800" letter-spacing="2.0" fill="#1e293b">CAL. HE-01</text>
+          <text x="380" y="294" text-anchor="middle" font-size="11" font-weight="800" letter-spacing="2.0" fill="#1e293b">26 JEWELS</text>
+          <text x="220" y="310" text-anchor="middle" font-size="8.5" font-weight="700" letter-spacing="1.6" fill="#b45309">SWISS MADE</text>
+          <text x="380" y="310" text-anchor="middle" font-size="8.5" font-weight="700" letter-spacing="1.6" fill="#b45309">ADJ. 5 POS</text>
+          <!-- Blued steel screws -->
+          <g id="bluedScrews"></g>
+          <!-- Lower balance wheel -->
+          <g id="backBalance" transform="translate(300, 412)">
+            <circle r="44" fill="#0f172a" opacity="0.88"/>
+            <circle r="36" fill="none" stroke="url(#goldBridge)" stroke-width="5.2"/>
+            <line x1="-34" y1="0" x2="34" y2="0" stroke="#fbbf24" stroke-width="2.6"/>
+            <line x1="0" y1="-34" x2="0" y2="34" stroke="#fbbf24" stroke-width="2.6"/>
+            <circle r="14" fill="none" stroke="#93c5fd" stroke-width="1.1"/>
+            <circle r="7" fill="#e11d48" stroke="#fda4af" stroke-width="1.2"/>
+          </g>
+          <!-- Skeletonized oscillating automatic rotor -->
+          <g id="autoRotor" transform="rotate(28 300 300)">
+            <path d="M300,300 L146,374 A174,174 0 0,0 454,374 Z" fill="rgba(180,83,9,0.22)" stroke="#d97706" stroke-width="2.5"/>
+            <path d="M168,382 A156,156 0 0,0 432,382 L416,412 A176,176 0 0,1 184,412 Z" fill="url(#goldBridge)" stroke="#78350f" stroke-width="1.5"/>
+            <circle cx="300" cy="300" r="18" fill="#475569" stroke="#cbd5e1" stroke-width="2"/>
+            <circle cx="300" cy="300" r="7" fill="#e11d48"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- Beveled Sapphire Glass Highlight Arc -->
+      <g clip-path="url(#glassClip)" pointer-events="none">
+        <path d="M110,200 Q300,60 490,220 L490,100 L110,100 Z" fill="#ffffff" opacity="0.09"/>
+        <ellipse cx="220" cy="180" rx="110" ry="38" fill="#ffffff" opacity="0.08" transform="rotate(-24 220 180)"/>
+      </g>
+    </svg>
+  </div>
+
+  <aside class="sidebar">
+    <div>
+      <div class="kicker"><span class="dot"></span> CAL. HE-01 CHRONOGRAPH</div>
+      <h1>瑞士精密机械时计</h1>
+      <div class="sub">Deluxe Horology Showcase · Zero CDN</div>
+    </div>
+
+    <div class="readout">
+      <div class="big" id="digTime">10:10:30</div>
+      <div class="chrono" id="digChrono">CHRONO 00:00.00 · STOPPED</div>
+    </div>
+
+    <div class="kv-grid">
+      <div class="kv"><div class="k">Hour Angle</div><div class="v" id="angH">305.25°</div></div>
+      <div class="kv"><div class="k">Minute Angle</div><div class="v" id="angM">63.00°</div></div>
+      <div class="kv"><div class="k">Second Angle</div><div class="v gold" id="angS">180.00°</div></div>
+      <div class="kv"><div class="k">Beat Rate</div><div class="v" id="beatRate">28,800 vph</div></div>
+    </div>
+
+    <div class="spec-list">
+      <div>· 6 点位镂空摆轮与擒纵轮实时往复振荡</div>
+      <div>· 9 点位小秒盘 / 3 点位 30 分累计计时盘</div>
+      <div>· 时针、分针与中心扫秒针避让数字圈设计</div>
+      <div>· 支持夜光（Super-LumiNova）与背透机芯检视</div>
+    </div>
+  </aside>
+</div>
+
+<div class="hud-bottom">
+  <button id="b-lock" class="active">锁定 10:10:30</button>
+  <button id="b-live">实时走时</button>
+  <div class="sep"></div>
+  <button id="b-mech" class="active-gold">机械扫秒 (4Hz)</button>
+  <button id="b-quartz">石英跳秒</button>
+  <div class="sep"></div>
+  <button id="b-chrono">计时启/停</button>
+  <button id="b-creset">归零</button>
+  <div class="sep"></div>
+  <button id="b-lume">夜光</button>
+  <button id="b-back">背透机芯</button>
+</div>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (id) => document.getElementById(id);
+  const mk = (tag, attrs = {}, parent = null) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+
+  // Concentric guilloché rings
+  for (let r = 64; r <= 188; r += 8) {
+    mk('circle', { cx: 300, cy: 300, r, fill: 'none', stroke: '#94a3b8', 'stroke-width': 0.5 }, el('guilloche'));
+  }
+
+  // Tachymeter bezel numerals (60..400)
+  const tachyMarks = [60, 65, 70, 75, 80, 85, 90, 100, 110, 120, 130, 140, 160, 180, 200, 240, 300, 400];
+  tachyMarks.forEach((v) => {
+    const secs = 3600 / v;
+    const deg = secs * 6;
+    const rad = ((deg - 90) * Math.PI) / 180;
+    const tx = 300 + Math.cos(rad) * 207;
+    const ty = 300 + Math.sin(rad) * 207;
+    const t = mk('text', {
+      x: tx.toFixed(1), y: ty.toFixed(1),
+      'text-anchor': 'middle', 'dominant-baseline': 'central',
+      'font-size': '7.6', 'font-weight': '700', fill: '#cbd5e1',
+      transform: `rotate(${(deg > 90 && deg < 270 ? deg + 180 : deg).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})`,
+    }, el('tachyScale'));
+    t.textContent = String(v);
+  });
+
+  // Main dial 60 ticks + applied baton indices
+  const lumeIndices = [];
+  for (let i = 0; i < 60; i++) {
+    const isH = i % 5 === 0;
+    const rad = ((i * 6 - 90) * Math.PI) / 180;
+    const rO = 188, rI = isH ? 168 : 180;
+    const line = mk('line', {
+      x1: (300 + Math.cos(rad) * rI).toFixed(2),
+      y1: (300 + Math.sin(rad) * rI).toFixed(2),
+      x2: (300 + Math.cos(rad) * rO).toFixed(2),
+      y2: (300 + Math.sin(rad) * rO).toFixed(2),
+      stroke: isH ? '#1e293b' : '#64748b',
+      'stroke-width': isH ? '5.4' : '1.4',
+      'stroke-linecap': 'round',
+    }, el('dialTicks'));
+    if (isH) lumeIndices.push(line);
+  }
+
+  // Dial numerals tucked neatly at r = 148 (leaving center unobstructed for open-heart & sub-dials!)
+  const numeralNodes = [];
+  for (let h = 1; h <= 12; h++) {
+    if (h === 6 || h === 3 || h === 9) continue; // replaced by open-heart & sub-dials!
+    const rad = ((h * 30 - 90) * Math.PI) / 180;
+    const t = mk('text', {
+      x: (300 + Math.cos(rad) * 147).toFixed(1),
+      y: (300 + Math.sin(rad) * 147).toFixed(1),
+      'text-anchor': 'middle', 'dominant-baseline': 'central',
+      'font-size': h === 12 ? '20' : '17', 'font-weight': '700', fill: '#0f172a',
+    }, el('dialNumerals'));
+    t.textContent = String(h);
+    numeralNodes.push(t);
+  }
+
+  // Sub-dial ticks
+  for (let i = 0; i < 60; i += 2.5) {
+    const major = i % 15 === 0;
+    const rad = ((i * 6 - 90) * Math.PI) / 180;
+    mk('line', {
+      x1: (Math.cos(rad) * (major ? 29 : 33)).toFixed(1),
+      y1: (Math.sin(rad) * (major ? 29 : 33)).toFixed(1),
+      x2: (Math.cos(rad) * 37).toFixed(1),
+      y2: (Math.sin(rad) * 37).toFixed(1),
+      stroke: '#334155', 'stroke-width': major ? '1.8' : '0.9',
+    }, el('subSecTicks'));
+  }
+  for (let i = 0; i < 30; i++) {
+    const major = i % 5 === 0;
+    const rad = ((i * 12 - 90) * Math.PI) / 180;
+    mk('line', {
+      x1: (Math.cos(rad) * (major ? 29 : 34)).toFixed(1),
+      y1: (Math.sin(rad) * (major ? 29 : 34)).toFixed(1),
+      x2: (Math.cos(rad) * 37).toFixed(1),
+      y2: (Math.sin(rad) * 37).toFixed(1),
+      stroke: '#334155', 'stroke-width': major ? '1.8' : '0.9',
+    }, el('subMinTicks'));
+  }
+
+  // Gear builder for open-heart escapement & caseback
+  function buildWheel(parent, teeth, outerR, innerR, fill, stroke) {
+    let d = '';
+    for (let i = 0; i < teeth; i++) {
+      const a0 = (i / teeth) * Math.PI * 2;
+      const a1 = ((i + 0.35) / teeth) * Math.PI * 2;
+      const a2 = ((i + 0.55) / teeth) * Math.PI * 2;
+      const a3 = ((i + 0.85) / teeth) * Math.PI * 2;
+      d += (i === 0 ? 'M' : 'L') +
+        `${(Math.cos(a0) * innerR).toFixed(1)},${(Math.sin(a0) * innerR).toFixed(1)} ` +
+        `L${(Math.cos(a1) * outerR).toFixed(1)},${(Math.sin(a1) * outerR).toFixed(1)} ` +
+        `L${(Math.cos(a2) * outerR).toFixed(1)},${(Math.sin(a2) * outerR).toFixed(1)} ` +
+        `L${(Math.cos(a3) * innerR).toFixed(1)},${(Math.sin(a3) * innerR).toFixed(1)} `;
+    }
+    mk('path', { d: d + 'Z', fill, stroke, 'stroke-width': 1 }, parent);
+    mk('circle', { r: innerR * 0.55, fill: '#0f172a', opacity: 0.45 }, parent);
+    mk('circle', { r: 4, fill: '#e11d48' }, parent);
+  }
+  buildWheel(el('frontEscapeWheel'), 15, 19, 14, '#cbd5e1', '#475569');
+  buildWheel(el('backGear1'), 20, 32, 26, '#fbbf24', '#92400e');
+  buildWheel(el('backGear2'), 16, 26, 20, '#f59e0b', '#78350f');
+
+  // Blued steel screws on caseback
+  [[168, 290], [220, 316], [380, 316], [430, 290], [244, 240], [358, 240]].forEach(([x, y]) => {
+    mk('circle', { cx: x, cy: y, r: 5.5, fill: '#1d4ed8', stroke: '#93c5fd', 'stroke-width': 1 }, el('bluedScrews'));
+    mk('line', { x1: x - 4, y1: y - 1, x2: x + 4, y2: y + 1, stroke: '#0f172a', 'stroke-width': 1.2 }, el('bluedScrews'));
+  });
+
+  // ---------- STATE ----------
+  let state = {
+    live: false,
+    mechanical: true,
+    lume: false,
+    caseback: false,
+    chronoRunning: false,
+    chronoMs: 0,
+    simT: 0,
+    rotorAng: 28,
+    virtualTimeMs: null,
+  };
+
+  function pad(n) { return String(Math.floor(n)).padStart(2, '0'); }
+
+  function applyLume(on) {
+    state.lume = on;
+    document.body.classList.toggle('lume', on);
+    el('dialBg').setAttribute('fill', on ? 'url(#dialDark)' : 'url(#dialSunburst)');
+    el('brandMain').setAttribute('fill', on ? '#67e8f9' : '#0f172a');
+    el('brandSub').setAttribute('fill', on ? '#22d3ee' : '#64748b');
+    el('subSecBg').setAttribute('fill', on ? '#0f172a' : '#e5dfd2');
+    el('subSecBg').setAttribute('stroke', on ? '#22d3ee' : '#94a3b8');
+    el('subMinBg').setAttribute('fill', on ? '#0f172a' : '#e5dfd2');
+    el('subMinBg').setAttribute('stroke', on ? '#22d3ee' : '#94a3b8');
+    el('subSecLine').setAttribute('stroke', on ? '#67e8f9' : '#1e293b');
+    lumeIndices.forEach((n) => {
+      n.setAttribute('stroke', on ? '#22d3ee' : '#1e293b');
+      if (on) n.setAttribute('filter', 'url(#lumeGlow)');
+      else n.removeAttribute('filter');
+    });
+    numeralNodes.forEach((n) => n.setAttribute('fill', on ? '#67e8f9' : '#0f172a'));
+    ['lumeHour', 'lumeMin', 'lumeSec'].forEach((id) => {
+      const node = el(id);
+      node.setAttribute('fill', on ? '#22d3ee' : (id === 'lumeSec' ? '#fef3c7' : '#f8fafc'));
+      if (on) node.setAttribute('filter', 'url(#lumeGlow)');
+      else node.removeAttribute('filter');
+    });
+    el('b-lume').classList.toggle('active-cyan', on);
+  }
+
+  function applyCaseback(on) {
+    state.caseback = on;
+    el('frontDialGroup').setAttribute('opacity', on ? '0' : '1');
+    el('casebackGroup').setAttribute('opacity', on ? '1' : '0');
+    el('b-back').classList.toggle('active-gold', on);
+  }
+
+  function step(dt) {
+    state.simT += dt;
+    if (state.chronoRunning) state.chronoMs += dt * 1000;
+
+    let h, m, s, ms;
+    if (state.live) {
+      const d = state.virtualTimeMs !== null ? new Date(state.virtualTimeMs) : new Date();
+      h = d.getHours(); m = d.getMinutes(); s = d.getSeconds(); ms = d.getMilliseconds();
+    } else {
+      h = 10; m = 10; s = 30; ms = 0;
+    }
+
+    const secFrac = state.mechanical ? (Math.floor((ms / 1000) * 8) / 8) : 0; // 28,800 vph = 8 ticks/s!
+    const secExact = s + secFrac;
+    const minExact = m + (s + ms / 1000) / 60;
+    const hrExact = (h % 12) + minExact / 60;
+
+    const hrDeg = hrExact * 30;
+    const minDeg = minExact * 6;
+    const secDeg = secExact * 6;
+    const chronoSecDeg = ((state.chronoMs / 1000) % 60) * 6;
+    const chronoMinDeg = ((state.chronoMs / 60000) % 30) * 12;
+
+    el('hourHand').setAttribute('transform', `rotate(${hrDeg.toFixed(2)} 300 300)`);
+    el('minuteHand').setAttribute('transform', `rotate(${minDeg.toFixed(2)} 300 300)`);
+    el('subSecHand').setAttribute('transform', `rotate(${secDeg.toFixed(2)})`);
+    el('subMinHand').setAttribute('transform', `rotate(${chronoMinDeg.toFixed(2)})`);
+    // When chrono is stopped at 0, center sweep mirrors watch second hand in lock mode for classic 10:10:30 silhouette!
+    el('secondHand').setAttribute('transform', `rotate(${(state.chronoMs > 0 || state.chronoRunning ? chronoSecDeg : secDeg).toFixed(2)} 300 300)`);
+
+    // 4 Hz Balance Wheel sinusoidal oscillation & escapement ticks
+    const balAng = Math.sin(state.simT * Math.PI * 8) * 115;
+    const escStep = Math.floor(state.simT * 8) * (360 / 15);
+    el('frontBalance').setAttribute('transform', `translate(300,404) rotate(${balAng.toFixed(1)})`);
+    el('frontEscapeWheel').setAttribute('transform', `translate(324,384) rotate(${escStep.toFixed(1)})`);
+    el('backBalance').setAttribute('transform', `translate(300,412) rotate(${balAng.toFixed(1)})`);
+    el('backGear1').setAttribute('transform', `translate(226,250) rotate(${(state.simT * 18).toFixed(1)})`);
+    el('backGear2').setAttribute('transform', `translate(372,240) rotate(${(-state.simT * 24).toFixed(1)})`);
+    state.rotorAng += dt * (state.caseback ? 32 : 12);
+    el('autoRotor').setAttribute('transform', `rotate(${(28 + Math.sin(state.simT * 1.4) * 58).toFixed(1)} 300 300)`);
+
+    el('digTime').textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+    const cm = Math.floor(state.chronoMs / 60000);
+    const cs = Math.floor((state.chronoMs % 60000) / 1000);
+    const cc = Math.floor((state.chronoMs % 1000) / 10);
+    el('digChrono').textContent = `CHRONO ${pad(cm)}:${pad(cs)}.${pad(cc)} · ${state.chronoRunning ? 'RUNNING' : 'STOPPED'}`;
+    el('angH').textContent = `${hrDeg.toFixed(2)}°`;
+    el('angM').textContent = `${minDeg.toFixed(2)}°`;
+    el('angS').textContent = `${secDeg.toFixed(2)}°`;
+    el('beatRate').textContent = state.mechanical ? '28,800 vph' : '1 Hz Quartz';
+  }
+
+  el('b-lock').addEventListener('click', () => {
+    state.live = false;
+    el('b-lock').classList.add('active'); el('b-live').classList.remove('active');
+  });
+  el('b-live').addEventListener('click', () => {
+    state.live = true;
+    el('b-live').classList.add('active'); el('b-lock').classList.remove('active');
+  });
+  el('b-mech').addEventListener('click', () => {
+    state.mechanical = true;
+    el('b-mech').classList.add('active-gold'); el('b-quartz').classList.remove('active-gold');
+  });
+  el('b-quartz').addEventListener('click', () => {
+    state.mechanical = false;
+    el('b-quartz').classList.add('active-gold'); el('b-mech').classList.remove('active-gold');
+  });
+  const toggleChrono = () => { state.chronoRunning = !state.chronoRunning; el('b-chrono').classList.toggle('active', state.chronoRunning); };
+  const resetChrono = () => { state.chronoRunning = false; state.chronoMs = 0; el('b-chrono').classList.remove('active'); };
+  el('b-chrono').addEventListener('click', toggleChrono);
+  el('pusherStart').addEventListener('click', toggleChrono);
+  el('b-creset').addEventListener('click', resetChrono);
+  el('pusherReset').addEventListener('click', resetChrono);
+  el('b-lume').addEventListener('click', () => applyLume(!state.lume));
+  el('b-back').addEventListener('click', () => applyCaseback(!state.caseback));
+
+  // Deterministic recording & QA hooks
+  window.__deluxeAction = (o = {}) => {
+    if (typeof o.live === 'boolean') {
+      state.live = o.live;
+      el('b-live').classList.toggle('active', o.live);
+      el('b-lock').classList.toggle('active', !o.live);
+    }
+    if (typeof o.virtualTimeMs === 'number') state.virtualTimeMs = o.virtualTimeMs;
+    if (typeof o.mechanical === 'boolean') {
+      state.mechanical = o.mechanical;
+      el('b-mech').classList.toggle('active-gold', o.mechanical);
+      el('b-quartz').classList.toggle('active-gold', !o.mechanical);
+    }
+    if (typeof o.lume === 'boolean') applyLume(o.lume);
+    if (typeof o.caseback === 'boolean') applyCaseback(o.caseback);
+    if (typeof o.chrono === 'boolean') {
+      state.chronoRunning = o.chrono;
+      el('b-chrono').classList.toggle('active', o.chrono);
+    }
+  };
+  window.__advance = (frames, dt = 1 / 30) => {
+    for (let i = 0; i < frames; i++) {
+      if (state.live && state.virtualTimeMs !== null) state.virtualTimeMs += dt * 1000;
+      step(dt);
+    }
+    return { simT: Number(state.simT.toFixed(2)), lume: state.lume, caseback: state.caseback, chronoMs: Math.round(state.chronoMs) };
+  };
+
+  step(0);
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    step(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

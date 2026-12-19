@@ -217,6 +217,16 @@ Python 逐字校验结果：三句长度竟然正好是 **`[30, 30, 30]`**，五
 - **依然需要外部“眼睛”和对抗用例**：没有视觉反馈时，它会犯 `x = 430` 海岬截断、Canvas2D 连续椭圆缺 `moveTo`、以及发光层忽略遮挡透墙这种经典盲写错误；逻辑看似完备的撮合引擎，也漏掉了「已关闭 `order_id` 复用」这种边界。**模型越强，越该把省下来的时间花在写对抗测试和真机截图巡检上。**
 - **什么情况别硬上 `xhigh`**：简单批量改写、低延迟路由、或者只需要 JSON 提取的流水线，直接切回 `minimal` 或 `low`/`high` 思考档位，能省下不少等待时间和输出 token。
 
+### 独立顶配交互版作品集（Deluxe）
+
+首轮评测为了控制公平基线，只给了静态最小 SVG 与轻量单页代码；如果你想看 Gemini Helium（Extra High）在**单题放开代码量、零外部 CDN 依赖**下的真实上限，四项视觉与物理作品已各自单独重做完整版本并录制了独立 1280×720 / 30fps 演示：
+
+- 全部说明与在线预览：[deluxe/README.md](../deluxe/README.md)
+- `01_pelican_coastal.html`（57 KB，2-Bone IK、32T:16T 齿比、喉囊弹簧示波器、四时段灯塔与飞鱼彩蛋）— [MP4](../deluxe/videos/deluxe_01_pelican_coastal.mp4)
+- `02_swiss_clock.html`（33 KB，6 点位镂空摆轮擒纵、计时码表、夜光模式与背透机芯）— [MP4](../deluxe/videos/deluxe_02_swiss_clock.mp4)
+- `03_spinning_hexagon_lab.html`（23 KB，多球刚体自旋、球-球碰撞、投影前穿透审计与实时能量折线）— [MP4](../deluxe/videos/deluxe_03_spinning_hexagon_lab.mp4)
+- `04_voxel_castle_world.html`（33 KB，5,248 体素浮岛、瀑布风车小人、四时段三天气与无穿墙局部叠光）— [MP4](../deluxe/videos/deluxe_04_voxel_castle_world.mp4)
+
 ### 实拍动画录屏（H.264 MP4）
 
 所有动态演示均通过 `tools/record_videos.mjs` 驱动无头 Chrome 逐帧渲染后用 `ffmpeg` 合成（原网页文件未作修改），可直接下载播放或用于文章/社媒分发：
